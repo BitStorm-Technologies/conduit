@@ -1,0 +1,93 @@
+# Conduit bridge configuration
+# Copy to config.yaml and customize for your deployment
+
+name: "conduit"
+environment: "development"
+
+# Database configuration (can be overridden by DATABASE_URL env var)
+database:
+  url: "postgresql+asyncpg://bridge:bridge@localhost:5432/bridge"
+  pool_size: 10
+  max_overflow: 20
+
+# Secret store (file | env | aws_secrets_manager)
+secrets:
+  backend: "file"
+  path: "/etc/bridge/secrets.yaml"
+
+# Logging configuration
+logging:
+  level: "info"  # debug | info | warning | error
+  format: "json"  # json | text
+
+# Admin UI authentication (optional - set admin.enabled=true to enable)
+admin:
+  enabled: false
+  oidc:
+    issuer_url: "https://accounts.google.com"
+    client_id: "your-client-id.apps.googleusercontent.com"
+    client_secret: "${ADMIN_OIDC_CLIENT_SECRET}"
+  operator_emails:
+    - "ops@example.com"
+  viewer_emails:
+    - "viewer@example.com"
+  session:
+    timeout_minutes: 15
+
+# Identity matching configuration
+identity:
+  require_manual_approval_for_suggestions: true
+  name_similarity_threshold: 0.85
+
+# Feature flags (all false for v1 MVP)
+features:
+  files:
+    enabled: false
+    allowlist:
+      - "image/jpeg"
+      - "image/png"
+      - "image/gif"
+      - "image/webp"
+      - "application/pdf"
+    max_bytes: 10485760  # 10 MB
+  private_channels: false
+  reactions: false
+  rich_rendering: false
+
+# Retention policies
+retention:
+  relay_event_days: 30
+  audit_log_days: 365
+  identity_observation_days: 90
+
+# Workers configuration
+workers:
+  retry:
+    enabled: true
+    interval_seconds: 5
+    max_attempts: 6
+    base_backoff_seconds: 2
+    max_backoff_seconds: 300
+  cleanup:
+    enabled: true
+    interval_seconds: 3600  # 1 hour
+
+# Slack configuration
+slack:
+  signing_secret: "${SLACK_SIGNING_SECRET}"
+  client_id: "${SLACK_CLIENT_ID}"
+  client_secret: "${SLACK_CLIENT_SECRET}"
+  redirect_uri: "http://localhost:8080/slack/oauth/callback"
+  scopes:
+    - "channels:read"
+    - "channels:history"
+    - "chat:write"
+    - "users:read"
+    - "users:read.email"
+    - "team:read"
+
+# Teams configuration (filled in after SDK spike in Story -1.4)
+teams:
+  app_id: "${TEAMS_APP_ID}"
+  app_password: "${TEAMS_APP_PASSWORD}"
+  tenant_id: "${TEAMS_TENANT_ID}"

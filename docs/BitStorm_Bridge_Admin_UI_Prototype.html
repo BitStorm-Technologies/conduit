@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BitStorm Bridge — Admin UI Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'bs-blue':   '#4B88C6',
+            'bs-blue-d': '#3A6FA8',
+            'bs-amber':  '#FFBF00',
+            'bs-amber-bg': '#FFFBEB',
+            'bs-blue-bg': '#EBF2FA',
+            'bs-dark':   '#333333',
+            'bs-near':   '#111827',
+            'bs-body':   '#666666',
+            'bs-bg':     '#F5F5F5',
+            'bs-border': '#E5E7EB',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; background: #F5F5F5; color: #333; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    /* Brand-specific scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F5F5F5; }
+    ::-webkit-scrollbar-thumb { background: #CFD5DC; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4B88C6; }
+    /* Card top accent */
+    .card-blue-top { border-top: 3px solid #4B88C6; }
+    .card-amber-top { border-top: 3px solid #FFBF00; }
+    .card-dark-top { border-top: 3px solid #111827; }
+    /* Sparkline */
+    .spark-path { fill: none; stroke: #4B88C6; stroke-width: 1.5; }
+    .spark-area { fill: rgba(75, 136, 198, 0.1); }
+    /* Misc */
+    .nav-active { background: #EBF2FA; color: #4B88C6; font-weight: 600; }
+    .accent-bar { height: 3px; background: #4B88C6; }
+    .accent-bar-amber { height: 3px; background: #FFBF00; }
+    /* Badge fonts */
+    .badge { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.5px; }
+    /* SVG icons */
+    .icon { width: 1em; height: 1em; display: inline-block; vertical-align: middle; }
+    /* Code-like text */
+    .code-fragment { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #F3F4F6; padding: 1px 6px; border-radius: 4px; color: #333; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="env,react">
+  const { useState, useMemo, useEffect } = React;
+
+  // ============================================================
+  //  ICONS — minimal inline SVG set
+  // ============================================================
+  const Icon = ({ name, className = "w-4 h-4", strokeWidth = 1.75 }) => {
+    const paths = {
+      dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
+      link: <><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5" /><path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" /></>,
+      users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></>,
+      activity: <><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></>,
+      heart: <><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5L12 21l7-7Z" /></>,
+      settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></>,
+      wrench: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z" /></>,
+      search: <><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>,
+      x: <><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></>,
+      plus: <><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></>,
+      chevronRight: <><polyline points="9 18 15 12 9 6" /></>,
+      chevronDown: <><polyline points="6 9 12 15 18 9" /></>,
+      chevronLeft: <><polyline points="15 18 9 12 15 6" /></>,
+      bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>,
+      check: <><polyline points="20 6 9 17 4 12" /></>,
+      alert: <><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></>,
+      info: <><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></>,
+      hash: <><line x1="4" y1="9" x2="20" y2="9" /><line x1="4" y1="15" x2="20" y2="15" /><line x1="10" y1="3" x2="8" y2="21" /><line x1="16" y1="3" x2="14" y2="21" /></>,
+      lock: <><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>,
+      mail: <><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></>,
+      paperclip: <><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></>,
+      smile: <><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" y1="9" x2="9.01" y2="9" /><line x1="15" y1="9" x2="15.01" y2="9" /></>,
+      edit: <><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" /></>,
+      trash: <><polyline points="3 6 5 6 21 6" /><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
+      pause: <><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></>,
+      play: <><polygon points="5 3 19 12 5 21 5 3" /></>,
+      refresh: <><polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></>,
+      arrowRight: <><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></>,
+      arrowLeft: <><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></>,
+      download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></>,
+      external: <><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></>,
+      circleSlash: <><circle cx="12" cy="12" r="10" /><line x1="4.93" y1="4.93" x2="19.07" y2="19.07" /></>,
+      filter: <><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" /></>,
+      logout: <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></>,
+      moon: <><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></>,
+      shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></>,
+      database: <><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" /><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" /></>,
+      box: <><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /><polyline points="3.27 6.96 12 12.01 20.73 6.96" /><line x1="12" y1="22.08" x2="12" y2="12" /></>,
+      messageCircle: <><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></>,
+      logFile: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></>,
+    };
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+        {paths[name] || null}
+      </svg>
+    );
+  };
+
+  // Slack & Teams platform glyphs (simplified)
+  const SlackGlyph = ({ className = "w-4 h-4" }) => (
+    <svg viewBox="0 0 24 24" className={className} fill="none">
+      <rect x="3" y="10" width="6" height="2.5" rx="1.25" fill="#36C5F0" />
+      <rect x="11.5" y="3" width="2.5" height="6" rx="1.25" fill="#2EB67D" />
+      <rect x="15" y="11.5" width="6" height="2.5" rx="1.25" fill="#ECB22E" />
+      <rect x="10" y="15" width="2.5" height="6" rx="1.25" fill="#E01E5A" />
+    </svg>
+  );
+  const TeamsGlyph = ({ className = "w-4 h-4" }) => (
+    <svg viewBox="0 0 24 24" className={className}>
+      <rect x="3" y="6" width="11" height="11" rx="1.5" fill="#5059C9" />
+      <text x="8.5" y="14" fontSize="9" fontWeight="bold" fill="white" textAnchor="middle" fontFamily="Arial">T</text>
+      <circle cx="18" cy="9" r="3.5" fill="#7B83EB" />
+      <circle cx="18" cy="15" r="2.5" fill="#7B83EB" />
+    </svg>
+  );
+
+  // ============================================================
+  //  MOCK DATA — fabricated DSI ↔ DevHouse universe
+  // ============================================================
+  const NOW = new Date('2026-05-09T11:48:00Z');
+
+  const PAIRS = [
+    { id: 'pair_001', label: 'Phoenix Engineering', slack: '#phoenix-eng', teams: 'DSI / Project Phoenix / Engineering', scope: 'public', status: 'active', members: 24, msgs24h: 412, lastActivity: '2m ago' },
+    { id: 'pair_002', label: 'Falcon Releases', slack: '#falcon-releases', teams: 'DSI / Project Falcon / Releases', scope: 'public', status: 'active', members: 11, msgs24h: 38, lastActivity: '14m ago' },
+    { id: 'pair_003', label: 'Joint Standup', slack: '#joint-standup', teams: 'DSI / Joint Ops / Daily Standup', scope: 'public', status: 'active', members: 18, msgs24h: 27, lastActivity: '1h ago' },
+    { id: 'pair_004', label: 'Phoenix Design Review', slack: '#phoenix-design', teams: 'DSI / Project Phoenix / Design', scope: 'public', status: 'paused', members: 9, msgs24h: 0, lastActivity: '6d ago' },
+    { id: 'pair_005', label: 'Ops Incidents', slack: '#ops-incidents', teams: 'DSI / Operations / Incidents', scope: 'public', status: 'active', members: 22, msgs24h: 6, lastActivity: '4h ago' },
+    { id: 'pair_006', label: 'Falcon QA', slack: '#falcon-qa', teams: 'DSI / Project Falcon / QA', scope: 'public', status: 'active', members: 14, msgs24h: 73, lastActivity: '11m ago' },
+    { id: 'pair_007', label: 'Phoenix Customer Sync', slack: '#phoenix-cust-priv', teams: 'DSI / Project Phoenix / Customer (private)', scope: 'private', status: 'active', members: 7, msgs24h: 19, lastActivity: '47m ago' },
+    { id: 'pair_008', label: 'Leadership Weekly', slack: '#leadership-priv', teams: 'DSI / Leadership / Weekly (private)', scope: 'private', status: 'active', members: 6, msgs24h: 4, lastActivity: '5h ago' },
+    { id: 'pair_009', label: 'General Banter', slack: '#general-banter', teams: 'DSI / Joint Ops / Random', scope: 'public', status: 'active', members: 31, msgs24h: 87, lastActivity: '6m ago' },
+    { id: 'pair_010', label: 'Vendor Status', slack: '#vendor-status', teams: 'DSI / Operations / Vendor Status', scope: 'public', status: 'degraded', members: 12, msgs24h: 2, lastActivity: '2d ago' },
+  ];
+
+  const IDENTITIES = [
+    { email: 'sarah.chen@devhouse.com',     name: 'Sarah Chen',       slack: 'U3F4K2A1', teams: 'aad:0a13...e9c4', src: 'devhouse', proxyOnTeams: 'guest_2901', proxyOnSlack: '—', status: 'active',         lastSeen: '2m ago' },
+    { email: 'marcus.reed@devhouse.com',    name: 'Marcus Reed',      slack: 'U41QVZX7', teams: 'aad:9d22...a1f6', src: 'devhouse', proxyOnTeams: 'guest_2902', proxyOnSlack: '—', status: 'active',         lastSeen: '11m ago' },
+    { email: 'priya.iyer@devhouse.com',     name: 'Priya Iyer',       slack: 'U7N3MC2D', teams: 'aad:31cb...0d11', src: 'devhouse', proxyOnTeams: 'guest_2903', proxyOnSlack: '—', status: 'active',         lastSeen: '47m ago' },
+    { email: 'tom.vance@devhouse.com',      name: 'Tom Vance',        slack: 'UAA12FB8', teams: 'aad:60de...c7e3', src: 'devhouse', proxyOnTeams: 'guest_2904', proxyOnSlack: '—', status: 'active',         lastSeen: '4h ago' },
+    { email: 'olivia.park@devhouse.com',    name: 'Olivia Park',      slack: 'U22F5MC9', teams: 'aad:b81c...49a2', src: 'devhouse', proxyOnTeams: 'guest_2905', proxyOnSlack: '—', status: 'active',         lastSeen: '1h ago' },
+    { email: 'ben.foster@devhouse.com',     name: 'Ben Foster',       slack: 'U99HK4MZ', teams: 'aad:fe10...88a0', src: 'devhouse', proxyOnTeams: 'pending',     proxyOnSlack: '—', status: 'unprovisioned', lastSeen: 'never' },
+    { email: 'rachel.brooks@devhouse.com',  name: 'Rachel Brooks',    slack: 'U7F3RM12', teams: 'aad:—',          src: 'devhouse', proxyOnTeams: 'error_408',  proxyOnSlack: '—', status: 'error',          lastSeen: '12m ago' },
+    { email: 'jenna.tanaka@dsi.com',        name: 'Jenna Tanaka',     slack: '—',        teams: 'aad:7b22...1900', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'guest_4011', status: 'active',         lastSeen: '8m ago' },
+    { email: 'carlos.mendez@dsi.com',       name: 'Carlos Mendez',    slack: '—',        teams: 'aad:1f83...d8c2', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'guest_4012', status: 'active',         lastSeen: '32m ago' },
+    { email: 'rebecca.wu@dsi.com',          name: 'Rebecca Wu',       slack: '—',        teams: 'aad:9c37...22b9', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'guest_4013', status: 'active',         lastSeen: '22m ago' },
+    { email: 'david.oconnor@dsi.com',       name: "David O'Connor",   slack: '—',        teams: 'aad:42aa...0f6e', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'guest_4014', status: 'active',         lastSeen: '2h ago' },
+    { email: 'mira.kapoor@dsi.com',         name: 'Mira Kapoor',      slack: '—',        teams: 'aad:6629...c812', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'guest_4015', status: 'active',         lastSeen: '6m ago' },
+    { email: 'andre.legrand@dsi.com',       name: 'Andre Legrand',    slack: '—',        teams: 'aad:5a91...b03d', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'guest_4016', status: 'suspended',      lastSeen: '14d ago' },
+    { email: 'noah.peterson@dsi.com',       name: 'Noah Peterson',    slack: '—',        teams: 'aad:8b22...f771', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'awaiting_invite', status: 'pending_manual_link', lastSeen: '11m ago', pendingManualLink: { since: '11m ago', channel: 'Phoenix Engineering', preview: '@sarah.chen — looking at the OIDC scope changes; should I redeploy the consent app?' } },
+    { email: 'lien.tran@dsi.com',           name: 'Lien Tran',        slack: '—',        teams: 'aad:3e44...920c', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'guest_4017', status: 'active',         lastSeen: '4m ago' },
+    { email: 'vera.reyes@dsi.com',          name: 'Vera Reyes',       slack: '—',        teams: 'aad:c801...a4f3', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'awaiting_invite', status: 'pending_manual_link', lastSeen: '32m ago', pendingManualLink: { since: '32m ago', channel: 'Joint Standup', preview: 'standup at 10 works for me' } },
+    { email: 'tomas.garcia@dsi.com',        name: 'Tomás García',     slack: '—',        teams: 'aad:7e22...01f9', src: 'dsi',      proxyOnTeams: '—',           proxyOnSlack: 'awaiting_invite', status: 'pending_manual_link', lastSeen: '1h ago',  pendingManualLink: { since: '1h ago',  channel: 'Falcon QA',         preview: 'reproduced the regression on staging — opening a PR shortly' } },
+  ];
+
+  const TEAMS_PROVISIONING = [
+    { email: 'sarah.chen@devhouse.com',  name: 'Sarah Chen',  guest: 'guest_2901', when: '2m ago',  channel: 'Phoenix Engineering', latency: 412 },
+    { email: 'marcus.reed@devhouse.com', name: 'Marcus Reed', guest: 'guest_2902', when: '11m ago', channel: 'Phoenix Engineering', latency: 388 },
+    { email: 'priya.iyer@devhouse.com',  name: 'Priya Iyer',  guest: 'guest_2903', when: '47m ago', channel: 'General Banter',      latency: 401 },
+    { email: 'tom.vance@devhouse.com',   name: 'Tom Vance',   guest: 'guest_2904', when: '4h ago',  channel: 'Falcon QA',           latency: 425 },
+    { email: 'olivia.park@devhouse.com', name: 'Olivia Park', guest: 'guest_2905', when: '1h ago',  channel: 'Phoenix Engineering', latency: 367 },
+    { email: 'ben.foster@devhouse.com',  name: 'Ben Foster',  guest: 'pending',    when: 'in-flight', channel: 'Phoenix Engineering', latency: null },
+  ];
+
+  const TEAMS_PROVISIONING_FAILED = [
+    { email: 'rachel.brooks@devhouse.com', name: 'Rachel Brooks', when: '12m ago', channel: 'Phoenix Engineering', error: 'Graph 408 timeout', attempts: 3, nextRetry: 'in 47s' },
+  ];
+
+  const AUDIT = [
+    { id: 'evt_99016', ts: '11:47:30', kind: 'identity_pending_manual_link', actor: 'system', target: 'noah.peterson@dsi.com', sev: 'warn', detail: 'first message in pair_001 queued; awaiting Slack guest invite (operator action required)' },
+    { id: 'evt_99015', ts: '11:46:55', kind: 'message_queued',      actor: 'noah.peterson@dsi.com',  target: 'pair_001', sev: 'warn',  detail: 'queued pending Slack identity for noah.peterson@dsi.com' },
+    { id: 'evt_99014', ts: '11:46:22', kind: 'message_relayed',     actor: 'sarah.chen@devhouse.com', target: 'pair_001', sev: 'info',  detail: 'msg slack:ts=1715248001.012300 → teams:msg=2901' },
+    { id: 'evt_99013', ts: '11:46:08', kind: 'reaction_relayed',    actor: 'lien.tran@dsi.com',       target: 'pair_001', sev: 'info',  detail: '👍 → teams:reaction=r811' },
+    { id: 'evt_99012', ts: '11:44:51', kind: 'mention_unresolved',  actor: 'tom.vance@devhouse.com',  target: 'pair_006', sev: 'warn',  detail: '@gareth.holt — not in identity_map; degraded to plain text' },
+    { id: 'evt_99011', ts: '11:42:30', kind: 'identity_manually_linked',actor: 'joe@bitstormtech.com',target: 'jenna.tanaka@dsi.com', sev: 'info', detail: 'operator linked Slack guest_4011 (manually invited via Slack admin) to identity_map' },
+    { id: 'evt_99010', ts: '11:39:14', kind: 'message_relayed',     actor: 'priya.iyer@devhouse.com', target: 'pair_009', sev: 'info',  detail: 'msg slack:ts=1715247554.221102 → teams:msg=4112' },
+    { id: 'evt_99009', ts: '11:36:02', kind: 'attachment_uploaded', actor: 'olivia.park@devhouse.com',target: 'pair_006', sev: 'info',  detail: 'image/png, 1.2MB → teams_files/12492.png' },
+    { id: 'evt_99008', ts: '11:34:48', kind: 'admin_action',        actor: 'joe@bitstormtech.com',    target: 'pair_010', sev: 'info',  detail: 'pair status updated active → degraded' },
+    { id: 'evt_99007', ts: '11:32:15', kind: 'oauth_token_refreshed',actor: 'system',                 target: 'slack',    sev: 'info',  detail: 'bot token refreshed; new exp 2026-08-07' },
+    { id: 'evt_99006', ts: '11:30:00', kind: 'identity_provision_failed',actor: 'system',             target: 'rachel.brooks@devhouse.com', sev: 'error', detail: 'Graph 408 timeout on guest invite; will retry in 60s' },
+    { id: 'evt_99005', ts: '11:28:33', kind: 'message_relayed',     actor: 'mira.kapoor@dsi.com',     target: 'pair_001', sev: 'info',  detail: 'msg teams:msg=2898 → slack:ts=1715247154.880011' },
+    { id: 'evt_99004', ts: '11:24:11', kind: 'edit_relayed',        actor: 'marcus.reed@devhouse.com',target: 'pair_002', sev: 'info',  detail: 'edit applied to teams:msg=2891' },
+    { id: 'evt_99003', ts: '11:21:49', kind: 'rate_limit_hit',      actor: 'system',                  target: 'teams_adapter', sev: 'warn', detail: 'Graph 429 on User.Read.All; backed off 8s' },
+    { id: 'evt_99002', ts: '11:19:02', kind: 'message_relayed',     actor: 'rebecca.wu@dsi.com',      target: 'pair_005', sev: 'info',  detail: 'msg teams:msg=2885 → slack:ts=1715246342.000800' },
+    { id: 'evt_99001', ts: '11:14:34', kind: 'admin_action',        actor: 'joe@bitstormtech.com',    target: 'identity_map', sev: 'info', detail: 'manually overrode email match for noah.peterson@dsi.com' },
+    { id: 'evt_99000', ts: '11:11:21', kind: 'webhook_signature_failed', actor: 'unknown',            target: 'slack_ingress', sev: 'warn', detail: 'HMAC mismatch from 203.0.113.71; rejected' },
+  ];
+
+  const TRACE_STEPS = [
+    { ts: '11:46:22.014', label: 'Slack Events API webhook received', status: 'ok',   detail: 'channel=C04...PHX, event_id=Ev08LB7C, type=message' },
+    { ts: '11:46:22.018', label: 'HMAC signature verified',            status: 'ok',   detail: 'X-Slack-Signature=v0=abc1f2... (valid, t=1715248001)' },
+    { ts: '11:46:22.019', label: 'Event deduplicated',                 status: 'ok',   detail: 'no prior event_id Ev08LB7C in 30-min window' },
+    { ts: '11:46:22.022', label: 'Channel pair resolved',              status: 'ok',   detail: 'pair_001 (Phoenix Engineering) — bidirectional, public' },
+    { ts: '11:46:22.027', label: 'Sender identity resolved',           status: 'ok',   detail: 'sarah.chen@devhouse.com → Teams proxy guest_2901 (cached)' },
+    { ts: '11:46:22.034', label: 'Mentions translated',                status: 'ok',   detail: '@lien.tran → teams_aad:3e44...920c (1 of 1 resolved)' },
+    { ts: '11:46:22.041', label: 'Markdown converted',                 status: 'ok',   detail: 'mrkdwn → Teams Adaptive Card; 1 inline code block preserved' },
+    { ts: '11:46:22.048', label: 'No attachments to process',          status: 'ok',   detail: '0 files in source event' },
+    { ts: '11:46:22.061', label: 'Message posted to Teams',            status: 'ok',   detail: 'POST /v1/teams/.../messages → 201 (msg_id=2901)' },
+    { ts: '11:46:22.063', label: 'message_map updated',                status: 'ok',   detail: 'slack_ts=1715248001.012300 ↔ teams_msg=2901' },
+    { ts: '11:46:22.064', label: 'audit_log written',                  status: 'ok',   detail: 'evt_99014 (kind=message_relayed)' },
+  ];
+
+  const PHOENIX_ACTIVITY = [
+    { ts: '11:46:22', sender: 'Sarah Chen',     dir: 's→t', body: "merged the auth refactor — running Phoenix smoke now" },
+    { ts: '11:45:50', sender: 'Lien Tran',      dir: 't→s', body: "thanks. I'll spin up the staging deploy after this passes" },
+    { ts: '11:42:11', sender: 'Marcus Reed',    dir: 's→t', body: "@mira.kapoor heads-up the OIDC scope changes ship today, can you redeploy the consent app?" },
+    { ts: '11:41:02', sender: 'Mira Kapoor',    dir: 't→s', body: "on it — should land in 15" },
+    { ts: '11:33:09', sender: 'Sarah Chen',     dir: 's→t', body: "PR #2914 ready for review; the tricky bit is the rate limiter test setup" },
+    { ts: '11:24:30', sender: 'David O\'Connor',dir: 't→s', body: "logs from last night's failure are in s3://dsi-logs/phoenix/2026-05-08/. Looks like a retry storm" },
+  ];
+
+  // ============================================================
+  //  PRIMITIVES
+  // ============================================================
+  const StatusDot = ({ status }) => {
+    const colors = {
+      active: 'bg-emerald-500',
+      ok: 'bg-emerald-500',
+      degraded: 'bg-amber-500',
+      paused: 'bg-slate-400',
+      error: 'bg-rose-500',
+      warn: 'bg-amber-500',
+      info: 'bg-bs-blue',
+      unprovisioned: 'bg-slate-300',
+      suspended: 'bg-slate-400',
+      pending: 'bg-amber-500',
+      pending_manual_link: 'bg-amber-500',
+    };
+    return <span className={`inline-block w-2 h-2 rounded-full ${colors[status] || 'bg-slate-300'}`} />;
+  };
+
+  const Badge = ({ children, tone = 'slate' }) => {
+    const tones = {
+      slate:   'bg-slate-100 text-slate-700',
+      blue:    'bg-bs-blue-bg text-bs-blue',
+      amber:   'bg-bs-amber-bg text-amber-700 border border-amber-200',
+      green:   'bg-emerald-50 text-emerald-700',
+      rose:    'bg-rose-50 text-rose-700',
+      dark:    'bg-slate-800 text-white',
+    };
+    return <span className={`badge inline-flex items-center px-2 py-0.5 rounded ${tones[tone]}`}>{children}</span>;
+  };
+
+  const Card = ({ children, accent = 'blue', className = '' }) => {
+    const accents = { blue: 'card-blue-top', amber: 'card-amber-top', dark: 'card-dark-top', none: '' };
+    return <div className={`bg-white rounded-md shadow-sm ${accents[accent]} ${className}`}>{children}</div>;
+  };
+
+  const SectionHeader = ({ children, action }) => (
+    <div className="flex items-center justify-between mb-3">
+      <h3 className="mono text-sm font-bold text-bs-dark uppercase tracking-wide">{children}</h3>
+      {action}
+    </div>
+  );
+
+  const Sparkline = ({ values, color = '#4B88C6', width = 120, height = 28 }) => {
+    if (!values || values.length === 0) return null;
+    const min = Math.min(...values), max = Math.max(...values);
+    const range = max - min || 1;
+    const pts = values.map((v, i) => [
+      (i / (values.length - 1)) * width,
+      height - ((v - min) / range) * (height - 4) - 2,
+    ]);
+    const d = 'M ' + pts.map(p => p.join(',')).join(' L ');
+    const area = d + ` L ${width},${height} L 0,${height} Z`;
+    return (
+      <svg width={width} height={height} className="block">
+        <path d={area} fill={color} fillOpacity="0.12" />
+        <path d={d} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  };
+
+  const Breadcrumb = ({ items, navigate }) => (
+    <nav className="flex items-center text-sm text-bs-body mb-1">
+      {items.map((it, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <Icon name="chevronRight" className="w-3 h-3 mx-2 text-slate-400" />}
+          {it.path ? (
+            <button onClick={() => navigate(it.path)} className="hover:text-bs-blue mono text-xs uppercase tracking-wide">{it.label}</button>
+          ) : (
+            <span className="mono text-xs uppercase tracking-wide text-bs-dark font-semibold">{it.label}</span>
+          )}
+        </React.Fragment>
+      ))}
+    </nav>
+  );
+
+  const PageTitle = ({ title, subtitle, actions }) => (
+    <div className="flex items-start justify-between mb-6">
+      <div>
+        <h1 className="text-3xl font-bold text-bs-dark">{title}</h1>
+        {subtitle && <p className="text-sm text-bs-body mt-1">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
+    </div>
+  );
+
+  const Btn = ({ children, variant = 'primary', icon, onClick, size = 'md', disabled }) => {
+    const variants = {
+      primary:   'bg-bs-blue hover:bg-bs-blue-d text-white',
+      secondary: 'bg-white border border-bs-border hover:border-bs-blue text-bs-dark',
+      ghost:     'text-bs-body hover:text-bs-blue hover:bg-bs-blue-bg',
+      danger:    'bg-rose-600 hover:bg-rose-700 text-white',
+    };
+    const sizes = { sm: 'px-2.5 py-1 text-xs', md: 'px-3.5 py-1.5 text-sm', lg: 'px-5 py-2 text-base' };
+    return (
+      <button onClick={onClick} disabled={disabled}
+        className={`inline-flex items-center gap-1.5 rounded mono font-semibold transition ${variants[variant]} ${sizes[size]} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+        {icon && <Icon name={icon} className="w-3.5 h-3.5" />}
+        {children}
+      </button>
+    );
+  };
+
+  const Tab = ({ active, onClick, children }) => (
+    <button onClick={onClick}
+      className={`px-4 py-2 mono text-xs uppercase tracking-wide border-b-2 -mb-px transition
+        ${active ? 'border-bs-blue text-bs-blue font-bold' : 'border-transparent text-bs-body hover:text-bs-dark'}`}>
+      {children}
+    </button>
+  );
+
+  // ============================================================
+  //  SIDEBAR + TOPBAR
+  // ============================================================
+  const NAV = [
+    { key: 'dashboard',     label: 'Dashboard',     icon: 'dashboard', path: '/dashboard' },
+    { key: 'channels',      label: 'Channels',      icon: 'link',      path: '/channels',   children: [
+      { label: 'All Pairs',     path: '/channels' },
+      { label: 'Create Pair',   path: '/channels/create' },
+      { label: 'Paused Pairs',  path: '/channels/paused' },
+    ]},
+    { key: 'identities',    label: 'Identities',    icon: 'users', path: '/identities', children: [
+      { label: 'All Identities',     path: '/identities' },
+      { label: 'Provisioning Queue', path: '/identities/queue' },
+      { label: 'Manual Provision',   path: '/identities/manual' },
+      { label: 'Departure Watch',    path: '/identities/departure' },
+    ]},
+    { key: 'activity',      label: 'Activity',      icon: 'activity', path: '/activity', children: [
+      { label: 'Audit Log',      path: '/activity' },
+      { label: 'Message Trace',  path: '/activity/trace' },
+      { label: 'Errors',         path: '/activity/errors' },
+    ]},
+    { key: 'health',        label: 'Health',        icon: 'heart', path: '/health', children: [
+      { label: 'System Status',   path: '/health' },
+      { label: 'Slack Adapter',   path: '/health/slack' },
+      { label: 'Teams Adapter',   path: '/health/teams' },
+      { label: 'Queues',          path: '/health/queues' },
+      { label: 'Rate Limits',     path: '/health/rate-limits' },
+      { label: 'Recent Incidents',path: '/health/incidents' },
+    ]},
+    { key: 'configuration', label: 'Configuration', icon: 'wrench', path: '/configuration', children: [
+      { label: 'Loaded Config',     path: '/configuration' },
+      { label: 'Compliance Profile',path: '/configuration/compliance' },
+      { label: 'Reload Config',     path: '/configuration/reload' },
+      { label: 'Secrets Status',    path: '/configuration/secrets' },
+    ]},
+    { key: 'settings',      label: 'Settings',      icon: 'settings', path: '/settings', children: [
+      { label: 'Users',          path: '/settings' },
+      { label: 'Roles',          path: '/settings/roles' },
+      { label: 'Active Sessions',path: '/settings/sessions' },
+      { label: 'IdP Config',     path: '/settings/idp' },
+      { label: 'API Tokens',     path: '/settings/tokens' },
+    ]},
+  ];
+
+  const Sidebar = ({ route, navigate }) => {
+    const activeRoot = route.split('/')[1] || 'dashboard';
+    return (
+      <aside className="w-64 bg-bs-near text-slate-200 flex flex-col h-screen sticky top-0">
+        <div className="p-5 border-b border-slate-800">
+          <div className="mono text-xs font-bold text-bs-blue tracking-[0.2em]">BITSTORM</div>
+          <div className="font-bold text-lg text-white mt-0.5">Bridge Console</div>
+          <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
+            <SlackGlyph className="w-3.5 h-3.5" />
+            <span>DevHouse</span>
+            <Icon name="link" className="w-3 h-3 text-bs-blue" />
+            <TeamsGlyph className="w-3.5 h-3.5" />
+            <span>DSI</span>
+          </div>
+          <div className="mt-1 text-[10px] mono text-slate-500 uppercase tracking-wider">Production · Pilot</div>
+        </div>
+        <nav className="flex-1 overflow-y-auto py-3">
+          {NAV.map(section => {
+            const isActive = activeRoot === section.key;
+            return (
+              <div key={section.key} className="mb-0.5">
+                <button onClick={() => navigate(section.path)}
+                  className={`w-full text-left px-5 py-2 flex items-center gap-3 text-sm transition
+                    ${isActive ? 'bg-bs-blue/15 text-white border-l-2 border-bs-blue' : 'text-slate-300 hover:bg-slate-800/50 border-l-2 border-transparent'}`}>
+                  <Icon name={section.icon} className="w-4 h-4" />
+                  <span className="font-medium">{section.label}</span>
+                </button>
+                {isActive && section.children && (
+                  <div className="bg-slate-900/50 py-1">
+                    {section.children.map(child => (
+                      <button key={child.path} onClick={() => navigate(child.path)}
+                        className={`w-full text-left pl-12 pr-5 py-1.5 text-xs transition
+                          ${route === child.path ? 'text-bs-blue mono font-semibold' : 'text-slate-400 hover:text-white'}`}>
+                        {child.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+        <div className="border-t border-slate-800 p-4 text-[10px] mono text-slate-500 uppercase tracking-wider">
+          v0.7.2 · build 4f9c1e3
+        </div>
+      </aside>
+    );
+  };
+
+  const TopBar = ({ navigate }) => {
+    const [search, setSearch] = useState('');
+    return (
+      <header className="bg-white border-b border-bs-border sticky top-0 z-10">
+        <div className="px-8 h-14 flex items-center gap-6">
+          <div className="flex-1 max-w-2xl relative">
+            <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search channels, identities, messages, audit events…"
+              className="w-full pl-9 pr-16 py-1.5 text-sm bg-slate-50 border border-transparent focus:bg-white focus:border-bs-blue focus:outline-none rounded transition" />
+            <kbd className="absolute right-3 top-1/2 -translate-y-1/2 mono text-[10px] text-slate-400 bg-white border border-bs-border rounded px-1.5 py-0.5">/</kbd>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded">
+              <StatusDot status="ok" />
+              <span className="mono text-xs font-semibold uppercase tracking-wide">Healthy</span>
+            </div>
+            <button className="p-1.5 text-slate-500 hover:text-bs-blue relative">
+              <Icon name="bell" className="w-4 h-4" />
+              <span className="absolute top-0.5 right-1 w-1.5 h-1.5 bg-bs-amber rounded-full"></span>
+            </button>
+            <div className="w-px h-6 bg-bs-border" />
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-full bg-bs-blue text-white flex items-center justify-center mono text-xs font-bold">JH</div>
+              <div className="text-xs">
+                <div className="font-semibold text-bs-dark">Joe Hark</div>
+                <div className="mono text-[10px] text-slate-500 uppercase">Operator</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Dashboard
+  // ============================================================
+  const Dashboard = ({ navigate }) => {
+    const slis = [
+      { label: 'Slack Adapter',   value: '99.97%', sub: '145ms p95', tone: 'green',  spark: [99.94, 99.95, 99.97, 99.96, 99.98, 99.97, 99.97], status: 'ok' },
+      { label: 'Teams Adapter',   value: '99.92%', sub: '320ms p95', tone: 'green',  spark: [99.90, 99.93, 99.91, 99.92, 99.92, 99.94, 99.92], status: 'ok' },
+      { label: 'Postgres',        value: 'Healthy',sub: '14 conn / 50', tone: 'green', spark: [12, 14, 15, 13, 16, 14, 14], status: 'ok' },
+      { label: 'S3 Pipeline',     value: 'Healthy',sub: '0 backlog',    tone: 'green', spark: [0, 0, 1, 0, 0, 2, 0], status: 'ok' },
+      { label: 'Queues',          value: '12 depth',sub: 'p95 < 200ms', tone: 'green', spark: [3, 8, 12, 7, 5, 12, 12], status: 'ok' },
+      { label: 'Manual Link Queue', value: '3 awaiting', sub: 'Teams users · oldest 1h', tone: 'amber', spark: [0, 1, 1, 2, 2, 3, 3], status: 'warn' },
+    ];
+    const attention = [
+      { sev: 'warn',  title: '3 Teams users awaiting Slack invite', detail: 'Noah Peterson (11m) · Vera Reyes (32m) · Tomás García (1h) — operator action required', cta: 'Open queue', path: '/identities/queue' },
+      { sev: 'error', title: 'Teams provisioning failed for rachel.brooks@devhouse.com', detail: 'Graph 408 timeout · retried 3× · admin review needed', cta: 'View identity', path: '/identities' },
+      { sev: 'warn',  title: 'Vendor Status pair degraded', detail: 'No relayed messages in 48h · last error rate_limit_hit', cta: 'Open pair', path: '/channels' },
+      { sev: 'warn',  title: '7 unresolved @mentions in last 24h', detail: 'Most: @gareth.holt (3×), @rebecca.wu typo variants (4×)', cta: 'View errors', path: '/activity' },
+      { sev: 'info',  title: 'Slack bot token expires in 89 days', detail: 'Auto-rotation healthy; informational only', cta: 'Token status', path: '/configuration' },
+    ];
+    return (
+      <div className="p-8 space-y-8">
+        <PageTitle title="Dashboard" subtitle="State of the bridge — DevHouse Slack ↔ DSI Teams" />
+
+        <section>
+          <SectionHeader>System Health</SectionHeader>
+          <div className="grid grid-cols-3 gap-4">
+            {slis.map(s => (
+              <Card key={s.label} accent={s.tone === 'green' ? 'blue' : 'amber'} className="p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <div className="mono text-[10px] uppercase tracking-wider text-bs-body">{s.label}</div>
+                    <div className="text-xl font-bold text-bs-dark mt-1">{s.value}</div>
+                    <div className="text-xs text-bs-body mt-0.5">{s.sub}</div>
+                  </div>
+                  <StatusDot status={s.status} />
+                </div>
+                <div className="mt-2"><Sparkline values={s.spark} /></div>
+              </Card>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <SectionHeader action={<Btn variant="ghost" size="sm" icon="filter">Filter</Btn>}>Needs Attention</SectionHeader>
+          <Card className="divide-y divide-bs-border">
+            {attention.map((a, i) => (
+              <div key={i} className="p-4 flex items-start gap-3 hover:bg-slate-50 cursor-pointer" onClick={() => navigate(a.path)}>
+                <div className={`mt-0.5 ${a.sev === 'error' ? 'text-rose-600' : a.sev === 'warn' ? 'text-amber-600' : 'text-bs-blue'}`}>
+                  <Icon name={a.sev === 'error' ? 'alert' : a.sev === 'warn' ? 'alert' : 'info'} className="w-4 h-4" />
+                </div>
+                <div className="flex-1">
+                  <div className="font-semibold text-sm text-bs-dark">{a.title}</div>
+                  <div className="text-xs text-bs-body mt-0.5">{a.detail}</div>
+                </div>
+                <Btn variant="secondary" size="sm" icon="arrowRight">{a.cta}</Btn>
+              </div>
+            ))}
+          </Card>
+        </section>
+
+        <section className="grid grid-cols-2 gap-4">
+          <Card className="p-5">
+            <SectionHeader>Quick Actions</SectionHeader>
+            <div className="grid grid-cols-2 gap-2">
+              <Btn variant="secondary" icon="plus" onClick={() => navigate('/channels/create')}>New Pair</Btn>
+              <Btn variant="secondary" icon="search" onClick={() => navigate('/identities')}>Find Identity</Btn>
+              <Btn variant="secondary" icon="logFile" onClick={() => navigate('/activity')}>Audit Log</Btn>
+              <Btn variant="secondary" icon="activity" onClick={() => navigate('/activity/trace')}>Trace Message</Btn>
+            </div>
+          </Card>
+          <Card className="p-5" accent="amber">
+            <SectionHeader>Today at a Glance</SectionHeader>
+            <dl className="grid grid-cols-2 gap-y-3 text-sm">
+              <dt className="text-bs-body">Messages relayed</dt>
+              <dd className="mono font-bold text-bs-dark text-right">6,742</dd>
+              <dt className="text-bs-body">Active pairs</dt>
+              <dd className="mono font-bold text-bs-dark text-right">9 / 10</dd>
+              <dt className="text-bs-body">Active identities</dt>
+              <dd className="mono font-bold text-bs-dark text-right">62</dd>
+              <dt className="text-bs-body">Manual links queued</dt>
+              <dd className="mono font-bold text-amber-700 text-right">3 awaiting</dd>
+              <dt className="text-bs-body">Mentions resolved</dt>
+              <dd className="mono font-bold text-emerald-700 text-right">98.2%</dd>
+              <dt className="text-bs-body">Files relayed</dt>
+              <dd className="mono font-bold text-bs-dark text-right">189 (320MB)</dd>
+            </dl>
+          </Card>
+        </section>
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Channels (All Pairs)
+  // ============================================================
+  const ChannelsAll = ({ navigate }) => {
+    const [q, setQ] = useState('');
+    const [status, setStatus] = useState('all');
+    const [scope, setScope] = useState('all');
+    const filtered = useMemo(() => PAIRS.filter(p =>
+      (status === 'all' || p.status === status) &&
+      (scope === 'all' || p.scope === scope) &&
+      (!q || p.label.toLowerCase().includes(q.toLowerCase()) || p.slack.toLowerCase().includes(q.toLowerCase()) || p.teams.toLowerCase().includes(q.toLowerCase()))
+    ), [q, status, scope]);
+
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[{ label: 'Channels', path: '/channels' }, { label: 'All Pairs' }]} navigate={navigate} />
+        <PageTitle
+          title="Channel Pairs"
+          subtitle={`${PAIRS.length} configured pairs · ${PAIRS.filter(p => p.status === 'active').length} active`}
+          actions={<><Btn variant="secondary" icon="download">Export</Btn><Btn variant="primary" icon="plus" onClick={() => navigate('/channels/create')}>New Pair</Btn></>}
+        />
+
+        <Card className="p-3">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 relative">
+              <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filter by label, channel, or team…"
+                className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 focus:bg-white border border-bs-border focus:border-bs-blue focus:outline-none rounded" />
+            </div>
+            <select value={status} onChange={e => setStatus(e.target.value)} className="text-sm border border-bs-border rounded px-3 py-1.5 bg-white">
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="degraded">Degraded</option>
+              <option value="paused">Paused</option>
+            </select>
+            <select value={scope} onChange={e => setScope(e.target.value)} className="text-sm border border-bs-border rounded px-3 py-1.5 bg-white">
+              <option value="all">All scopes</option>
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+          </div>
+        </Card>
+
+        <Card>
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-bs-border">
+              <tr className="text-left text-bs-body mono text-[10px] uppercase tracking-wider">
+                <th className="px-4 py-2.5">Pair</th>
+                <th className="px-4 py-2.5">Slack</th>
+                <th className="px-4 py-2.5">Teams</th>
+                <th className="px-4 py-2.5">Scope</th>
+                <th className="px-4 py-2.5 text-right">Members</th>
+                <th className="px-4 py-2.5 text-right">24h Msgs</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Activity</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-bs-border">
+              {filtered.map(p => (
+                <tr key={p.id} onClick={() => navigate(`/channels/${p.id}`)} className="hover:bg-bs-blue-bg cursor-pointer">
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-bs-dark">{p.label}</div>
+                    <div className="mono text-[10px] text-slate-400 uppercase">{p.id}</div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5 text-bs-dark">
+                      <SlackGlyph className="w-3.5 h-3.5" />
+                      <span className="mono text-xs">{p.slack}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5 text-bs-dark">
+                      <TeamsGlyph className="w-3.5 h-3.5" />
+                      <span className="text-xs">{p.teams}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    {p.scope === 'private' ? <Badge tone="amber">Private</Badge> : <Badge>Public</Badge>}
+                  </td>
+                  <td className="px-4 py-3 text-right mono text-bs-dark">{p.members}</td>
+                  <td className="px-4 py-3 text-right mono text-bs-dark">{p.msgs24h}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <StatusDot status={p.status} />
+                      <span className="text-xs capitalize text-bs-dark">{p.status}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right text-xs text-bs-body">{p.lastActivity}</td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr><td colSpan="8" className="px-4 py-8 text-center text-bs-body">No pairs match your filters.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Pair Detail
+  // ============================================================
+  const PairDetail = ({ pairId, navigate }) => {
+    const pair = PAIRS.find(p => p.id === pairId) || PAIRS[0];
+    const [tab, setTab] = useState('overview');
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[
+          { label: 'Channels', path: '/channels' },
+          { label: 'All Pairs', path: '/channels' },
+          { label: pair.label },
+        ]} navigate={navigate} />
+
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-bs-dark flex items-center gap-3">
+              {pair.label}
+              <StatusDot status={pair.status} />
+            </h1>
+            <div className="mono text-xs text-slate-400 uppercase mt-1">{pair.id}</div>
+          </div>
+          <div className="flex gap-2">
+            <Btn variant="secondary" icon={pair.status === 'paused' ? 'play' : 'pause'}>{pair.status === 'paused' ? 'Resume' : 'Pause'}</Btn>
+            <Btn variant="secondary" icon="edit">Edit</Btn>
+            <Btn variant="danger" icon="trash">Delete</Btn>
+          </div>
+        </div>
+
+        {/* Bridge visualization */}
+        <Card className="p-6">
+          <div className="flex items-center justify-between gap-6">
+            <div className="flex-1 flex items-center gap-3">
+              <SlackGlyph className="w-9 h-9" />
+              <div>
+                <div className="mono text-[10px] uppercase tracking-wider text-bs-body">DevHouse Slack</div>
+                <div className="font-semibold text-bs-dark">{pair.slack}</div>
+                <div className="text-xs text-slate-500 mt-0.5">slack_channel_id: <span className="code-fragment">C04F3LB7CPHX</span></div>
+              </div>
+            </div>
+            <div className="flex flex-col items-center px-6">
+              <div className="flex items-center gap-1 mb-1.5">
+                <Icon name="arrowRight" className="w-3.5 h-3.5 text-bs-blue" />
+                <Icon name="arrowLeft" className="w-3.5 h-3.5 text-bs-blue" />
+              </div>
+              <div className="h-px w-32 bg-gradient-to-r from-bs-blue via-bs-amber to-bs-blue" />
+              <div className="mono text-[10px] uppercase tracking-wider text-bs-blue mt-1.5">Bidirectional</div>
+            </div>
+            <div className="flex-1 flex items-center gap-3 justify-end">
+              <div className="text-right">
+                <div className="mono text-[10px] uppercase tracking-wider text-bs-body">DSI Teams</div>
+                <div className="font-semibold text-bs-dark">{pair.teams}</div>
+                <div className="text-xs text-slate-500 mt-0.5">teams_channel_id: <span className="code-fragment">19:abf12...@thread.tacv2</span></div>
+              </div>
+              <TeamsGlyph className="w-9 h-9" />
+            </div>
+          </div>
+        </Card>
+
+        {/* Tabs */}
+        <div className="border-b border-bs-border flex gap-1">
+          <Tab active={tab === 'overview'} onClick={() => setTab('overview')}>Overview</Tab>
+          <Tab active={tab === 'messages'} onClick={() => setTab('messages')}>Messages</Tab>
+          <Tab active={tab === 'members'} onClick={() => setTab('members')}>Members</Tab>
+          <Tab active={tab === 'settings'} onClick={() => setTab('settings')}>Settings</Tab>
+        </div>
+
+        {tab === 'overview' && (
+          <div className="grid grid-cols-3 gap-4">
+            <Card className="p-5">
+              <SectionHeader>Activity (24h)</SectionHeader>
+              <div className="text-3xl font-bold text-bs-dark mono">{pair.msgs24h}</div>
+              <div className="text-xs text-bs-body mt-0.5">messages relayed</div>
+              <div className="mt-3"><Sparkline values={[8, 22, 35, 41, 52, 38, 47, 51, 42, 39, 33, 22]} width={200} height={36} /></div>
+              <div className="grid grid-cols-2 gap-y-1.5 mt-4 text-xs">
+                <div className="text-bs-body">Slack → Teams</div>
+                <div className="mono text-right text-bs-dark">237</div>
+                <div className="text-bs-body">Teams → Slack</div>
+                <div className="mono text-right text-bs-dark">175</div>
+                <div className="text-bs-body">Reactions</div>
+                <div className="mono text-right text-bs-dark">94</div>
+                <div className="text-bs-body">Edits</div>
+                <div className="mono text-right text-bs-dark">11</div>
+                <div className="text-bs-body">Deletes</div>
+                <div className="mono text-right text-bs-dark">3</div>
+              </div>
+            </Card>
+            <Card className="p-5" accent="amber">
+              <SectionHeader>Configuration</SectionHeader>
+              <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-xs">
+                <dt className="text-bs-body">Scope</dt>
+                <dd className="text-bs-dark">{pair.scope === 'private' ? <Badge tone="amber">Private</Badge> : <Badge>Public</Badge>}</dd>
+                <dt className="text-bs-body">Direction</dt>
+                <dd className="text-bs-dark">Bidirectional</dd>
+                <dt className="text-bs-body">Members</dt>
+                <dd className="mono text-bs-dark">{pair.members}</dd>
+                <dt className="text-bs-body">Created</dt>
+                <dd className="text-bs-dark">2026-04-12 by joe@bitstormtech.com</dd>
+                <dt className="text-bs-body">Modified</dt>
+                <dd className="text-bs-dark">2026-05-01 (governance review)</dd>
+                <dt className="text-bs-body">Files</dt>
+                <dd className="text-bs-dark">Allowed · 100MB cap</dd>
+                <dt className="text-bs-body">Reactions</dt>
+                <dd className="text-bs-dark">Bidirectional</dd>
+                <dt className="text-bs-body">Threads</dt>
+                <dd className="text-bs-dark">Enabled</dd>
+                <dt className="text-bs-body">Retention</dt>
+                <dd className="text-bs-dark mono">365d (audit) · 90d (files)</dd>
+              </dl>
+            </Card>
+            <Card className="p-5">
+              <SectionHeader action={<Btn variant="ghost" size="sm" icon="external" onClick={() => navigate('/activity/trace')}>Trace</Btn>}>Recent Errors (24h)</SectionHeader>
+              <ul className="space-y-2 text-xs">
+                <li className="border-l-2 border-amber-400 pl-3 py-1">
+                  <div className="text-bs-dark">Mention <span className="code-fragment">@gareth.holt</span> unresolved</div>
+                  <div className="text-slate-400 mono text-[10px]">11:44:51 · degraded to plain text</div>
+                </li>
+                <li className="border-l-2 border-bs-blue pl-3 py-1">
+                  <div className="text-bs-dark">No errors of severity ≥ error</div>
+                  <div className="text-slate-400 mono text-[10px]">last 24h</div>
+                </li>
+              </ul>
+            </Card>
+          </div>
+        )}
+
+        {tab === 'messages' && (
+          <Card>
+            <div className="p-4 border-b border-bs-border flex items-center justify-between">
+              <div className="text-sm font-semibold text-bs-dark">Recent Activity</div>
+              <Btn variant="ghost" size="sm" icon="external" onClick={() => navigate('/activity/trace')}>Open in trace</Btn>
+            </div>
+            <ul className="divide-y divide-bs-border">
+              {PHOENIX_ACTIVITY.map((m, i) => (
+                <li key={i} className="px-4 py-3 flex items-start gap-3 hover:bg-slate-50 cursor-pointer" onClick={() => navigate('/activity/trace')}>
+                  <div className="mono text-[10px] text-slate-400 mt-1 w-16 shrink-0">{m.ts}</div>
+                  <div className="flex items-center gap-1 mt-0.5 w-12 shrink-0">
+                    {m.dir === 's→t' ? <SlackGlyph className="w-3 h-3" /> : <TeamsGlyph className="w-3 h-3" />}
+                    <Icon name="arrowRight" className="w-2.5 h-2.5 text-slate-400" />
+                    {m.dir === 's→t' ? <TeamsGlyph className="w-3 h-3" /> : <SlackGlyph className="w-3 h-3" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs"><span className="font-semibold text-bs-dark">{m.sender}</span></div>
+                    <div className="text-sm text-bs-dark truncate">{m.body}</div>
+                  </div>
+                  <Badge tone="green">relayed</Badge>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        {tab === 'members' && (
+          <Card>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-bs-border">
+                <tr className="text-left mono text-[10px] uppercase tracking-wider text-bs-body">
+                  <th className="px-4 py-2.5">Identity</th>
+                  <th className="px-4 py-2.5">Email</th>
+                  <th className="px-4 py-2.5">Source</th>
+                  <th className="px-4 py-2.5">Last seen</th>
+                  <th className="px-4 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-bs-border">
+                {IDENTITIES.slice(0, 9).map(i => (
+                  <tr key={i.email} onClick={() => navigate(`/identities/${encodeURIComponent(i.email)}`)} className="hover:bg-bs-blue-bg cursor-pointer">
+                    <td className="px-4 py-2.5 font-semibold text-bs-dark">{i.name}</td>
+                    <td className="px-4 py-2.5 mono text-xs text-bs-body">{i.email}</td>
+                    <td className="px-4 py-2.5">{i.src === 'devhouse' ? <Badge tone="blue">DevHouse</Badge> : <Badge tone="dark">DSI</Badge>}</td>
+                    <td className="px-4 py-2.5 text-xs text-bs-body">{i.lastSeen}</td>
+                    <td className="px-4 py-2.5"><div className="flex items-center gap-1.5"><StatusDot status={i.status} /><span className="text-xs capitalize">{i.status}</span></div></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        )}
+
+        {tab === 'settings' && (
+          <Card className="p-6 space-y-5">
+            <div>
+              <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Pair Label</label>
+              <input className="w-full max-w-md px-3 py-1.5 border border-bs-border rounded text-sm" defaultValue={pair.label} />
+              <div className="text-[11px] text-bs-body mt-1">Display name shown in the admin UI; not visible to end users.</div>
+            </div>
+            <div>
+              <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">File Attachments</label>
+              <select className="w-full max-w-md px-3 py-1.5 border border-bs-border rounded text-sm bg-white">
+                <option>Allowed (default platform max: 100MB)</option>
+                <option>Allowed with 25MB cap</option>
+                <option>Disabled</option>
+              </select>
+            </div>
+            <div>
+              <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Direction</label>
+              <select className="w-full max-w-md px-3 py-1.5 border border-bs-border rounded text-sm bg-white">
+                <option>Bidirectional</option>
+                <option>Slack → Teams only</option>
+                <option>Teams → Slack only</option>
+              </select>
+            </div>
+            <div className="pt-3 border-t border-bs-border flex gap-2">
+              <Btn variant="primary" icon="check">Save changes</Btn>
+              <Btn variant="ghost">Cancel</Btn>
+            </div>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Create Pair
+  // ============================================================
+  const CreatePair = ({ navigate }) => {
+    const [step, setStep] = useState(1);
+    const [slackPick, setSlackPick] = useState(null);
+    const [teamsPick, setTeamsPick] = useState(null);
+    const [q, setQ] = useState('');
+
+    const slackChans = [
+      { id: 'C04F8DLOPS', name: '#payments-eng' },
+      { id: 'C04F8DPLOG', name: '#platform-eng' },
+      { id: 'C04F8DREL2', name: '#releases-archive' },
+      { id: 'C04F8DSEC',  name: '#security' },
+      { id: 'C04F8SUPPT', name: '#support-tier1' },
+      { id: 'C04F8DOC1',  name: '#docs-internal' },
+    ];
+    const teamsChans = [
+      { id: '19:zz1...', name: 'DSI / Project Apollo / Engineering' },
+      { id: '19:zz2...', name: 'DSI / Project Apollo / Standup' },
+      { id: '19:zz3...', name: 'DSI / Operations / Security' },
+      { id: '19:zz4...', name: 'DSI / Operations / Tier-1 Support' },
+      { id: '19:zz5...', name: 'DSI / Documentation / Internal' },
+    ];
+
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[{ label: 'Channels', path: '/channels' }, { label: 'Create Pair' }]} navigate={navigate} />
+        <PageTitle title="Create Channel Pair" subtitle="Select one Slack channel and one Teams channel to bridge." />
+
+        {/* Stepper */}
+        <div className="flex items-center gap-3 mb-2">
+          {[1, 2, 3].map(n => (
+            <React.Fragment key={n}>
+              <div className={`flex items-center gap-2 ${step >= n ? 'text-bs-blue' : 'text-slate-400'}`}>
+                <div className={`w-7 h-7 rounded-full border-2 flex items-center justify-center mono text-xs font-bold
+                  ${step > n ? 'bg-bs-blue border-bs-blue text-white' : step === n ? 'border-bs-blue text-bs-blue' : 'border-slate-300'}`}>
+                  {step > n ? <Icon name="check" className="w-3 h-3" /> : n}
+                </div>
+                <span className="mono text-xs uppercase tracking-wide">{['Pick channels', 'Configure', 'Review & confirm'][n - 1]}</span>
+              </div>
+              {n < 3 && <div className={`flex-1 h-px ${step > n ? 'bg-bs-blue' : 'bg-slate-200'}`} />}
+            </React.Fragment>
+          ))}
+        </div>
+
+        {step === 1 && (
+          <div>
+            <Card className="p-3 mb-4">
+              <div className="relative">
+                <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+                <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search both platforms…"
+                  className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 focus:bg-white border border-bs-border focus:border-bs-blue focus:outline-none rounded" />
+              </div>
+            </Card>
+            <div className="grid grid-cols-2 gap-4">
+              <Card className="overflow-hidden" accent="none">
+                <div className="bg-slate-50 px-4 py-2.5 border-b border-bs-border flex items-center gap-2">
+                  <SlackGlyph className="w-4 h-4" />
+                  <span className="font-semibold text-sm text-bs-dark">DevHouse Slack</span>
+                  <span className="ml-auto mono text-[10px] uppercase text-bs-body">{slackChans.length} candidates</span>
+                </div>
+                <ul className="divide-y divide-bs-border max-h-96 overflow-y-auto">
+                  {slackChans.filter(c => !q || c.name.toLowerCase().includes(q.toLowerCase())).map(c => (
+                    <li key={c.id} onClick={() => setSlackPick(c)}
+                      className={`px-4 py-3 cursor-pointer flex items-center gap-3 ${slackPick?.id === c.id ? 'bg-bs-blue-bg border-l-2 border-bs-blue' : 'hover:bg-slate-50'}`}>
+                      <Icon name="hash" className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="mono text-sm text-bs-dark">{c.name}</span>
+                      <span className="ml-auto text-[10px] mono text-slate-400">{c.id}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+              <Card className="overflow-hidden" accent="none">
+                <div className="bg-slate-50 px-4 py-2.5 border-b border-bs-border flex items-center gap-2">
+                  <TeamsGlyph className="w-4 h-4" />
+                  <span className="font-semibold text-sm text-bs-dark">DSI Teams</span>
+                  <span className="ml-auto mono text-[10px] uppercase text-bs-body">{teamsChans.length} candidates</span>
+                </div>
+                <ul className="divide-y divide-bs-border max-h-96 overflow-y-auto">
+                  {teamsChans.filter(c => !q || c.name.toLowerCase().includes(q.toLowerCase())).map(c => (
+                    <li key={c.id} onClick={() => setTeamsPick(c)}
+                      className={`px-4 py-3 cursor-pointer flex items-center gap-3 ${teamsPick?.id === c.id ? 'bg-bs-blue-bg border-l-2 border-bs-blue' : 'hover:bg-slate-50'}`}>
+                      <Icon name="box" className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="text-sm text-bs-dark">{c.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Btn variant="ghost" onClick={() => navigate('/channels')}>Cancel</Btn>
+              <Btn variant="primary" icon="arrowRight" disabled={!slackPick || !teamsPick} onClick={() => setStep(2)}>Continue</Btn>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <Card className="p-6 space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-slate-50 rounded p-3 flex items-center gap-2"><SlackGlyph className="w-4 h-4" /><span className="mono text-sm">{slackPick?.name}</span></div>
+              <div className="bg-slate-50 rounded p-3 flex items-center gap-2"><TeamsGlyph className="w-4 h-4" /><span className="text-sm">{teamsPick?.name}</span></div>
+            </div>
+            <div>
+              <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Pair label</label>
+              <input className="w-full px-3 py-1.5 border border-bs-border rounded text-sm" defaultValue="Apollo Engineering" />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Direction</label>
+                <select className="w-full px-3 py-1.5 border border-bs-border rounded text-sm bg-white"><option>Bidirectional</option><option>Slack → Teams only</option><option>Teams → Slack only</option></select>
+              </div>
+              <div>
+                <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">File attachments</label>
+                <select className="w-full px-3 py-1.5 border border-bs-border rounded text-sm bg-white"><option>Allowed (default cap)</option><option>Disabled</option></select>
+              </div>
+            </div>
+            <div>
+              <label className="flex items-center gap-2 mt-3 cursor-pointer">
+                <input type="checkbox" defaultChecked className="rounded text-bs-blue" />
+                <span className="text-sm text-bs-dark">Auto-provision proxy identities on first message</span>
+              </label>
+            </div>
+            <div className="pt-3 border-t border-bs-border flex justify-between">
+              <Btn variant="ghost" icon="arrowLeft" onClick={() => setStep(1)}>Back</Btn>
+              <Btn variant="primary" icon="arrowRight" onClick={() => setStep(3)}>Review</Btn>
+            </div>
+          </Card>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-4">
+            <Card className="p-6" accent="amber">
+              <SectionHeader>Review</SectionHeader>
+              <dl className="grid grid-cols-[180px_1fr] gap-y-2 text-sm">
+                <dt className="text-bs-body">Slack channel</dt><dd className="mono text-bs-dark">{slackPick?.name} <span className="text-slate-400 text-[11px]">({slackPick?.id})</span></dd>
+                <dt className="text-bs-body">Teams channel</dt><dd className="text-bs-dark">{teamsPick?.name}</dd>
+                <dt className="text-bs-body">Direction</dt><dd className="text-bs-dark">Bidirectional</dd>
+                <dt className="text-bs-body">Files</dt><dd className="text-bs-dark">Allowed (100MB cap)</dd>
+                <dt className="text-bs-body">Auto-provision</dt><dd className="text-bs-dark">Enabled</dd>
+                <dt className="text-bs-body">Pair label</dt><dd className="text-bs-dark">Apollo Engineering</dd>
+              </dl>
+              <div className="mt-4 p-3 bg-bs-amber-bg border-l-4 border-bs-amber rounded text-sm text-bs-dark">
+                <strong>Confirm:</strong> Both platform admin tokens are valid. Posting on either side requires no further consent.
+              </div>
+            </Card>
+            <div className="flex justify-between">
+              <Btn variant="ghost" icon="arrowLeft" onClick={() => setStep(2)}>Back</Btn>
+              <Btn variant="primary" icon="check" onClick={() => navigate('/channels')}>Create Pair</Btn>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Identities
+  // ============================================================
+  const IdentitiesAll = ({ navigate }) => {
+    const [q, setQ] = useState('');
+    const [status, setStatus] = useState('all');
+    const [src, setSrc] = useState('all');
+    const filtered = useMemo(() => IDENTITIES.filter(i =>
+      (status === 'all' || i.status === status) &&
+      (src === 'all' || i.src === src) &&
+      (!q || i.name.toLowerCase().includes(q.toLowerCase()) || i.email.toLowerCase().includes(q.toLowerCase()))
+    ), [q, status, src]);
+
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[{ label: 'Identities', path: '/identities' }, { label: 'All Identities' }]} navigate={navigate} />
+        <PageTitle title="Identities" subtitle={`${IDENTITIES.length} mapped · ${IDENTITIES.filter(i => i.status === 'active').length} active`}
+          actions={<><Btn variant="secondary" icon="download">Export</Btn><Btn variant="primary" icon="plus" onClick={() => navigate('/identities/manual')}>Manual Provision</Btn></>}
+        />
+
+        <Card className="p-3">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 relative">
+              <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+              <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or email…"
+                className="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 focus:bg-white border border-bs-border focus:border-bs-blue focus:outline-none rounded" />
+            </div>
+            <select value={status} onChange={e => setStatus(e.target.value)} className="text-sm border border-bs-border rounded px-3 py-1.5 bg-white">
+              <option value="all">All statuses</option><option value="active">Active</option><option value="unprovisioned">Unprovisioned</option>
+              <option value="error">Error</option><option value="suspended">Suspended</option>
+            </select>
+            <select value={src} onChange={e => setSrc(e.target.value)} className="text-sm border border-bs-border rounded px-3 py-1.5 bg-white">
+              <option value="all">Both sources</option><option value="devhouse">DevHouse</option><option value="dsi">DSI</option>
+            </select>
+          </div>
+        </Card>
+
+        <Card>
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 border-b border-bs-border">
+              <tr className="text-left mono text-[10px] uppercase tracking-wider text-bs-body">
+                <th className="px-4 py-2.5">Identity</th>
+                <th className="px-4 py-2.5">Email</th>
+                <th className="px-4 py-2.5">Source</th>
+                <th className="px-4 py-2.5">Slack</th>
+                <th className="px-4 py-2.5">Teams</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Last seen</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-bs-border">
+              {filtered.map(i => (
+                <tr key={i.email} onClick={() => navigate(`/identities/${encodeURIComponent(i.email)}`)} className="hover:bg-bs-blue-bg cursor-pointer">
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-bs-dark">{i.name}</div>
+                  </td>
+                  <td className="px-4 py-3 mono text-xs text-bs-body">{i.email}</td>
+                  <td className="px-4 py-3">{i.src === 'devhouse' ? <Badge tone="blue">DevHouse</Badge> : <Badge tone="dark">DSI</Badge>}</td>
+                  <td className="px-4 py-3 mono text-[11px] text-bs-body">{i.slack}</td>
+                  <td className="px-4 py-3 mono text-[11px] text-bs-body">{i.teams}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5"><StatusDot status={i.status} /><span className="text-xs capitalize">{i.status}</span></div>
+                  </td>
+                  <td className="px-4 py-3 text-right text-xs text-bs-body">{i.lastSeen}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Identity Detail
+  // ============================================================
+  const IdentityDetail = ({ email, navigate }) => {
+    const decoded = decodeURIComponent(email);
+    const id = IDENTITIES.find(i => i.email === decoded) || IDENTITIES[0];
+    const [tab, setTab] = useState('overview');
+
+    const initials = id.name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[
+          { label: 'Identities', path: '/identities' },
+          { label: 'All Identities', path: '/identities' },
+          { label: id.name },
+        ]} navigate={navigate} />
+
+        <div className="flex items-start justify-between">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-full bg-bs-blue text-white flex items-center justify-center mono text-lg font-bold">{initials}</div>
+            <div>
+              <h1 className="text-3xl font-bold text-bs-dark flex items-center gap-3">{id.name}<StatusDot status={id.status} /></h1>
+              <div className="text-sm text-bs-body mono mt-0.5">{id.email}</div>
+              <div className="mt-2 flex items-center gap-2 text-xs">
+                {id.src === 'devhouse' ? <Badge tone="blue">DevHouse · Source</Badge> : <Badge tone="dark">DSI · Source</Badge>}
+                <Badge tone={id.status === 'active' ? 'green' : id.status === 'error' ? 'rose' : 'slate'}>{id.status}</Badge>
+                <span className="text-bs-body">Last seen {id.lastSeen}</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Btn variant="secondary" icon="refresh">Refresh profile</Btn>
+            <Btn variant="secondary" icon="wrench">Re-provision</Btn>
+            <Btn variant="danger" icon="circleSlash">Suspend</Btn>
+          </div>
+        </div>
+
+        {/* Cross-platform card */}
+        <Card className="p-6">
+          <div className="grid grid-cols-[1fr_auto_1fr] gap-6 items-stretch">
+            {/* Slack side */}
+            <div className="border border-bs-border rounded-md p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <SlackGlyph className="w-4 h-4" />
+                <span className="font-semibold text-bs-dark">DevHouse Slack</span>
+              </div>
+              {id.slack !== '—' ? (
+                <dl className="grid grid-cols-[100px_1fr] gap-y-2 text-xs">
+                  <dt className="text-bs-body">User ID</dt><dd className="mono text-bs-dark">{id.slack}</dd>
+                  <dt className="text-bs-body">Display</dt><dd className="text-bs-dark">{id.name}</dd>
+                  <dt className="text-bs-body">Avatar</dt><dd className="text-bs-dark"><span className="code-fragment">…/avatars/{id.slack}.png</span></dd>
+                  <dt className="text-bs-body">Native</dt><dd><Badge tone="green">Source identity</Badge></dd>
+                </dl>
+              ) : id.status === 'pending_manual_link' ? (
+                <div className="space-y-3">
+                  <div className="bg-bs-amber-bg border-l-4 border-bs-amber rounded p-3 text-xs">
+                    <div className="mono font-bold text-amber-800 uppercase tracking-wider mb-1">Awaiting manual invite</div>
+                    <div className="text-bs-dark">No Slack guest exists for this email yet. The first message from this user is queued; an operator must invite them as a single-channel guest in Slack and link the resulting user ID here.</div>
+                  </div>
+                  {id.pendingManualLink && (
+                    <dl className="grid grid-cols-[100px_1fr] gap-y-1.5 text-xs">
+                      <dt className="text-bs-body">Queued</dt><dd className="text-bs-dark">{id.pendingManualLink.since}</dd>
+                      <dt className="text-bs-body">Channel</dt><dd className="text-bs-dark">{id.pendingManualLink.channel}</dd>
+                      <dt className="text-bs-body">First msg</dt><dd className="text-bs-dark italic">"{id.pendingManualLink.preview}"</dd>
+                    </dl>
+                  )}
+                  <div className="flex gap-2 pt-1">
+                    <Btn variant="primary" size="sm" icon="external">Open Slack admin</Btn>
+                    <Btn variant="secondary" size="sm" icon="link">Link existing Slack ID</Btn>
+                  </div>
+                </div>
+              ) : (
+                <dl className="grid grid-cols-[100px_1fr] gap-y-2 text-xs">
+                  <dt className="text-bs-body">Guest ID</dt><dd className="mono text-bs-dark">{id.proxyOnSlack}</dd>
+                  <dt className="text-bs-body">Type</dt><dd><Badge tone="amber">Single-channel guest</Badge></dd>
+                  <dt className="text-bs-body">Provisioning</dt><dd><Badge tone="blue">Manually linked</Badge></dd>
+                  <dt className="text-bs-body">Channels</dt><dd className="text-bs-dark">2 bridged channels</dd>
+                  <dt className="text-bs-body">Linked</dt><dd className="text-bs-dark mono">2026-04-22 by operator</dd>
+                </dl>
+              )}
+            </div>
+            {/* Joiner */}
+            <div className="flex flex-col items-center justify-center px-2">
+              <div className="mono text-[10px] uppercase tracking-wider text-bs-body mb-1">Joined by</div>
+              <div className="flex items-center gap-1.5 mono text-xs bg-bs-blue-bg text-bs-blue px-2.5 py-1 rounded">
+                <Icon name="mail" className="w-3 h-3" />email
+              </div>
+              <div className="h-12 w-px bg-bs-border my-2" />
+              <Icon name="link" className="w-4 h-4 text-bs-blue" />
+            </div>
+            {/* Teams side */}
+            <div className="border border-bs-border rounded-md p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <TeamsGlyph className="w-4 h-4" />
+                <span className="font-semibold text-bs-dark">DSI Teams</span>
+              </div>
+              {id.teams !== 'aad:—' ? (
+                <dl className="grid grid-cols-[100px_1fr] gap-y-2 text-xs">
+                  <dt className="text-bs-body">AAD OID</dt><dd className="mono text-bs-dark text-[11px]">{id.teams}</dd>
+                  <dt className="text-bs-body">Display</dt><dd className="text-bs-dark">{id.name}</dd>
+                  {id.proxyOnTeams !== '—' && id.proxyOnTeams !== 'pending' && id.proxyOnTeams !== 'error_408' && (
+                    <>
+                      <dt className="text-bs-body">Guest ID</dt><dd className="mono text-bs-dark">{id.proxyOnTeams}</dd>
+                      <dt className="text-bs-body">Type</dt><dd><Badge tone="amber">External guest</Badge></dd>
+                      <dt className="text-bs-body">Provisioning</dt><dd><Badge tone="green">Auto-provisioned</Badge></dd>
+                    </>
+                  )}
+                  {id.proxyOnTeams === 'pending' && <><dt className="text-bs-body">Provisioning</dt><dd><Badge tone="amber">Pending</Badge></dd></>}
+                  {id.proxyOnTeams === 'error_408' && <><dt className="text-bs-body">Provisioning</dt><dd><Badge tone="rose">Error · Graph 408</Badge></dd></>}
+                  {id.src === 'dsi' && <><dt className="text-bs-body">Native</dt><dd><Badge tone="green">Source identity</Badge></dd></>}
+                </dl>
+              ) : (
+                <div className="text-xs text-bs-body italic">No Teams identity resolved.</div>
+              )}
+            </div>
+          </div>
+        </Card>
+
+        {/* Tabs */}
+        <div className="border-b border-bs-border flex gap-1">
+          <Tab active={tab === 'overview'} onClick={() => setTab('overview')}>Overview</Tab>
+          <Tab active={tab === 'activity'} onClick={() => setTab('activity')}>Activity</Tab>
+          <Tab active={tab === 'errors'}   onClick={() => setTab('errors')}>Errors</Tab>
+          <Tab active={tab === 'audit'}    onClick={() => setTab('audit')}>Audit</Tab>
+        </div>
+
+        {tab === 'overview' && (
+          <div className="grid grid-cols-3 gap-4">
+            <Card className="p-5">
+              <SectionHeader>Activity (30d)</SectionHeader>
+              <div className="text-3xl font-bold text-bs-dark mono">412</div>
+              <div className="text-xs text-bs-body">messages relayed</div>
+              <div className="mt-3"><Sparkline values={[8, 14, 10, 22, 30, 18, 24, 35, 28, 19, 22, 31, 26, 20]} width={220} height={36} /></div>
+            </Card>
+            <Card className="p-5" accent="amber">
+              <SectionHeader>Bridged channels</SectionHeader>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-center gap-2"><Icon name="hash" className="w-3 h-3 text-slate-400" /><span className="mono">phoenix-eng</span><span className="ml-auto text-xs text-bs-body">237 msgs</span></li>
+                <li className="flex items-center gap-2"><Icon name="hash" className="w-3 h-3 text-slate-400" /><span className="mono">phoenix-cust-priv</span><span className="ml-auto text-xs text-bs-body">98 msgs</span></li>
+                <li className="flex items-center gap-2"><Icon name="hash" className="w-3 h-3 text-slate-400" /><span className="mono">general-banter</span><span className="ml-auto text-xs text-bs-body">77 msgs</span></li>
+              </ul>
+            </Card>
+            <Card className="p-5">
+              <SectionHeader>Provisioning history</SectionHeader>
+              <ul className="space-y-2.5 text-xs">
+                <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 mt-1 rounded-full bg-emerald-500" /><div><div className="text-bs-dark">Slack guest provisioned</div><div className="text-bs-body mono text-[10px]">2026-04-22 09:14:11</div></div></li>
+                <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 mt-1 rounded-full bg-bs-blue" /><div><div className="text-bs-dark">Profile mirrored from Teams</div><div className="text-bs-body mono text-[10px]">2026-04-22 09:14:12</div></div></li>
+                <li className="flex items-start gap-2"><div className="w-1.5 h-1.5 mt-1 rounded-full bg-bs-blue" /><div><div className="text-bs-dark">Added to #phoenix-eng</div><div className="text-bs-body mono text-[10px]">2026-04-22 09:14:13</div></div></li>
+              </ul>
+            </Card>
+          </div>
+        )}
+
+        {tab === 'activity' && (
+          <Card className="p-4 text-sm text-bs-body">Activity feed (30 days) — recent messages, reactions, file uploads, and threads attributed to this identity. Detail view stubbed for prototype.</Card>
+        )}
+        {tab === 'errors' && (
+          <Card className="p-4 text-sm text-bs-body">No errors recorded for this identity in the last 30 days.</Card>
+        )}
+        {tab === 'audit' && (
+          <Card className="p-4 text-sm text-bs-body">Audit log entries scoped to this identity (provisioning, profile updates, suspensions). Stubbed for prototype.</Card>
+        )}
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Activity Audit Log
+  // ============================================================
+  const AuditLog = ({ navigate }) => {
+    const [q, setQ] = useState('');
+    const [kind, setKind] = useState('all');
+    const [sev, setSev] = useState('all');
+    const [open, setOpen] = useState(null);
+
+    const filtered = useMemo(() => AUDIT.filter(a =>
+      (kind === 'all' || a.kind === kind) &&
+      (sev === 'all' || a.sev === sev) &&
+      (!q || a.detail.toLowerCase().includes(q.toLowerCase()) || a.actor.toLowerCase().includes(q.toLowerCase()) || a.target.toLowerCase().includes(q.toLowerCase()))
+    ), [q, kind, sev]);
+
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[{ label: 'Activity', path: '/activity' }, { label: 'Audit Log' }]} navigate={navigate} />
+        <PageTitle title="Audit Log" subtitle="All bridge events · 365-day retention · redacted payloads"
+          actions={<><Btn variant="secondary" icon="download">Export CSV</Btn><Btn variant="secondary" icon="filter">Saved Filters</Btn></>}
+        />
+
+        <div className="grid grid-cols-[260px_1fr] gap-6">
+          {/* Filter rail */}
+          <Card className="p-4 self-start sticky top-20" accent="none">
+            <SectionHeader>Filters</SectionHeader>
+            <div className="space-y-4">
+              <div>
+                <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Search</label>
+                <div className="relative">
+                  <Icon name="search" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5" />
+                  <input value={q} onChange={e => setQ(e.target.value)} className="w-full pl-8 pr-2 py-1.5 text-xs bg-slate-50 border border-bs-border rounded focus:bg-white focus:border-bs-blue focus:outline-none" placeholder="actor, target, detail…" />
+                </div>
+              </div>
+              <div>
+                <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Event Kind</label>
+                <select value={kind} onChange={e => setKind(e.target.value)} className="w-full text-xs border border-bs-border rounded px-2 py-1.5 bg-white">
+                  <option value="all">All kinds</option>
+                  <option value="message_relayed">message_relayed</option>
+                  <option value="reaction_relayed">reaction_relayed</option>
+                  <option value="edit_relayed">edit_relayed</option>
+                  <option value="mention_unresolved">mention_unresolved</option>
+                  <option value="identity_pending_manual_link">identity_pending_manual_link</option>
+                  <option value="identity_manually_linked">identity_manually_linked</option>
+                  <option value="identity_provisioned">identity_provisioned</option>
+                  <option value="identity_provision_failed">identity_provision_failed</option>
+                  <option value="message_queued">message_queued</option>
+                  <option value="oauth_token_refreshed">oauth_token_refreshed</option>
+                  <option value="rate_limit_hit">rate_limit_hit</option>
+                  <option value="webhook_signature_failed">webhook_signature_failed</option>
+                  <option value="admin_action">admin_action</option>
+                  <option value="attachment_uploaded">attachment_uploaded</option>
+                </select>
+              </div>
+              <div>
+                <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Severity</label>
+                <div className="flex gap-1.5">
+                  {['all', 'info', 'warn', 'error'].map(s => (
+                    <button key={s} onClick={() => setSev(s)}
+                      className={`flex-1 mono text-[10px] uppercase py-1 rounded border ${sev === s ? 'bg-bs-blue text-white border-bs-blue' : 'border-bs-border text-bs-body hover:border-bs-blue'}`}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="mono text-[10px] uppercase tracking-wider text-bs-body block mb-1.5">Time Range</label>
+                <select className="w-full text-xs border border-bs-border rounded px-2 py-1.5 bg-white">
+                  <option>Last 24 hours</option>
+                  <option>Last 7 days</option>
+                  <option>Last 30 days</option>
+                  <option>Last 90 days</option>
+                  <option>Custom…</option>
+                </select>
+              </div>
+              <Btn variant="ghost" size="sm" icon="x" onClick={() => { setQ(''); setKind('all'); setSev('all'); }}>Clear filters</Btn>
+            </div>
+          </Card>
+
+          {/* Results */}
+          <div>
+            <Card>
+              <div className="px-4 py-2.5 border-b border-bs-border flex items-center justify-between">
+                <div className="mono text-xs text-bs-body uppercase">{filtered.length} events</div>
+                <div className="text-xs text-bs-body">Newest first</div>
+              </div>
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 border-b border-bs-border">
+                  <tr className="text-left mono text-[10px] uppercase tracking-wider text-bs-body">
+                    <th className="px-4 py-2 w-24">Time</th>
+                    <th className="px-4 py-2 w-12">Sev</th>
+                    <th className="px-4 py-2">Kind</th>
+                    <th className="px-4 py-2">Actor</th>
+                    <th className="px-4 py-2">Target</th>
+                    <th className="px-4 py-2">Detail</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-bs-border">
+                  {filtered.map(a => (
+                    <React.Fragment key={a.id}>
+                      <tr onClick={() => setOpen(open === a.id ? null : a.id)} className={`cursor-pointer ${open === a.id ? 'bg-bs-blue-bg' : 'hover:bg-slate-50'}`}>
+                        <td className="px-4 py-2.5 mono text-xs text-bs-body">{a.ts}</td>
+                        <td className="px-4 py-2.5"><StatusDot status={a.sev} /></td>
+                        <td className="px-4 py-2.5"><span className="code-fragment">{a.kind}</span></td>
+                        <td className="px-4 py-2.5 text-xs text-bs-dark">{a.actor}</td>
+                        <td className="px-4 py-2.5 mono text-[11px] text-bs-body">{a.target}</td>
+                        <td className="px-4 py-2.5 text-xs text-bs-dark truncate max-w-md">{a.detail}</td>
+                      </tr>
+                      {open === a.id && (
+                        <tr className="bg-bs-blue-bg/40">
+                          <td colSpan="6" className="px-4 py-3">
+                            <div className="font-semibold text-xs mono uppercase tracking-wider text-bs-blue mb-2">Event payload (redacted)</div>
+                            <pre className="bg-white border border-bs-border rounded p-3 mono text-[11px] text-bs-dark overflow-x-auto">{`{
+  "event_id": "${a.id}",
+  "ts": "2026-05-09T${a.ts}Z",
+  "kind": "${a.kind}",
+  "severity": "${a.sev}",
+  "actor": "${a.actor}",
+  "target": "${a.target}",
+  "detail": "${a.detail}",
+  "redacted": ["message.body", "tokens"]
+}`}</pre>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Message Trace
+  // ============================================================
+  const MessageTrace = ({ navigate }) => {
+    const [val, setVal] = useState('https://devhouse.slack.com/archives/C04F3LB7C/p1715248001012300');
+    const [traced, setTraced] = useState(true);
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[{ label: 'Activity', path: '/activity' }, { label: 'Message Trace' }]} navigate={navigate} />
+        <PageTitle title="Message Trace" subtitle="Paste a Slack permalink or Teams message URL to see its full relay lifecycle." />
+
+        <Card className="p-4">
+          <div className="flex gap-2">
+            <div className="flex-1 relative">
+              <Icon name="link" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
+              <input value={val} onChange={e => setVal(e.target.value)} className="w-full pl-9 pr-3 py-2 text-sm font-mono border border-bs-border focus:border-bs-blue rounded focus:outline-none" />
+            </div>
+            <Btn variant="primary" icon="search" onClick={() => setTraced(true)}>Trace</Btn>
+          </div>
+          <div className="mt-2 text-xs text-bs-body">
+            Accepts: Slack permalinks, Teams message URLs, or raw IDs (<code className="code-fragment">slack:ts=...</code> / <code className="code-fragment">teams:msg=...</code>).
+          </div>
+        </Card>
+
+        {traced && (
+          <>
+            {/* Header card */}
+            <Card className="p-5">
+              <div className="grid grid-cols-[1fr_auto_1fr] gap-6 items-center">
+                <div className="flex items-start gap-3">
+                  <SlackGlyph className="w-6 h-6 mt-0.5" />
+                  <div>
+                    <div className="mono text-[10px] uppercase tracking-wider text-bs-body">Source · DevHouse Slack</div>
+                    <div className="text-sm font-semibold text-bs-dark">#phoenix-eng · Sarah Chen</div>
+                    <div className="text-xs mono text-bs-body mt-0.5">slack:ts=1715248001.012300</div>
+                    <div className="mt-2 p-3 bg-slate-50 rounded text-sm text-bs-dark">"merged the auth refactor — running Phoenix smoke now"</div>
+                  </div>
+                </div>
+                <div className="flex flex-col items-center px-4">
+                  <Badge tone="green">Relayed · 49ms</Badge>
+                  <Icon name="arrowRight" className="w-5 h-5 text-bs-blue mt-2" />
+                </div>
+                <div className="flex items-start gap-3 justify-end">
+                  <div className="text-right">
+                    <div className="mono text-[10px] uppercase tracking-wider text-bs-body">Destination · DSI Teams</div>
+                    <div className="text-sm font-semibold text-bs-dark">Project Phoenix / Engineering</div>
+                    <div className="text-xs mono text-bs-body mt-0.5">teams:msg=2901</div>
+                    <div className="mt-2 p-3 bg-slate-50 rounded text-sm text-bs-dark text-left">Posted as <strong>Sarah Chen (DevHouse)</strong> via guest_2901 proxy</div>
+                  </div>
+                  <TeamsGlyph className="w-6 h-6 mt-0.5" />
+                </div>
+              </div>
+            </Card>
+
+            {/* Timeline */}
+            <Card className="p-6">
+              <SectionHeader action={<><Btn variant="ghost" size="sm" icon="refresh">Re-fetch</Btn><Btn variant="secondary" size="sm" icon="play">Replay</Btn></>}>Lifecycle</SectionHeader>
+              <ol className="relative pl-6">
+                <div className="absolute left-2 top-2 bottom-2 w-px bg-bs-border" />
+                {TRACE_STEPS.map((step, i) => (
+                  <li key={i} className="mb-3 relative">
+                    <span className="absolute -left-[18px] top-1.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white shadow" />
+                    <div className="flex items-baseline justify-between">
+                      <div className="font-semibold text-bs-dark text-sm">{step.label}</div>
+                      <div className="mono text-[10px] text-bs-body">{step.ts}</div>
+                    </div>
+                    <div className="mono text-xs text-bs-body mt-0.5">{step.detail}</div>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+
+            {/* Subsequent events */}
+            <Card className="p-5">
+              <SectionHeader>Subsequent events on this message</SectionHeader>
+              <ul className="divide-y divide-bs-border text-sm">
+                <li className="py-2.5 flex items-center gap-3">
+                  <Icon name="smile" className="w-3.5 h-3.5 text-bs-blue" />
+                  <span className="text-bs-dark">👍 reaction by <strong>Lien Tran</strong> (DSI)</span>
+                  <span className="ml-auto mono text-[10px] text-bs-body">11:46:08 · evt_99013 · slack→teams</span>
+                </li>
+                <li className="py-2.5 flex items-center gap-3">
+                  <Icon name="messageCircle" className="w-3.5 h-3.5 text-bs-blue" />
+                  <span className="text-bs-dark">Reply by <strong>Mira Kapoor</strong> (DSI) — "thanks. I'll spin up the staging deploy after this passes"</span>
+                  <span className="ml-auto mono text-[10px] text-bs-body">11:45:50 · evt_99014</span>
+                </li>
+              </ul>
+            </Card>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Health Status
+  // ============================================================
+  const HealthStatus = ({ navigate }) => {
+    const cards = [
+      { name: 'Slack Adapter',   status: 'ok',   value: '99.97%', sub: '145ms p95 · last 1h', spark: [99.94, 99.95, 99.97, 99.96, 99.98, 99.97, 99.97, 99.96, 99.97, 99.98], path: '/health/slack', accent: 'blue' },
+      { name: 'Teams Adapter',   status: 'ok',   value: '99.92%', sub: '320ms p95 · last 1h', spark: [99.90, 99.93, 99.91, 99.92, 99.92, 99.94, 99.92, 99.93, 99.91, 99.92], path: '/health/teams', accent: 'blue' },
+      { name: 'Postgres',        status: 'ok',   value: 'Healthy', sub: '14 / 50 connections', spark: [12, 14, 15, 13, 16, 14, 14, 13, 15, 14], path: '/health', accent: 'blue' },
+      { name: 'S3 Pipeline',     status: 'ok',   value: 'Healthy', sub: '0 backlog · 1.2GB / 24h', spark: [0, 0, 1, 0, 0, 2, 0, 0, 1, 0], path: '/health', accent: 'blue' },
+      { name: 'Queues',          status: 'ok',   value: '12 depth', sub: 'p95 < 200ms · 0 stalled', spark: [3, 8, 12, 7, 5, 12, 12, 9, 10, 11], path: '/health/queues', accent: 'blue' },
+      { name: 'Identity Provisioning', status: 'warn', value: '1 failed', sub: 'last 24h · auto-retry on', spark: [0, 0, 0, 1, 0, 0, 1, 0, 0, 0], path: '/identities', accent: 'amber' },
+    ];
+    const incidents = [
+      { ts: 'May 7, 03:14 UTC', title: 'Teams Bot Framework brief outage', dur: '12 min', impact: 'Northbound only · 89 messages queued + replayed', sev: 'warn' },
+      { ts: 'May 1, 21:02 UTC', title: 'Slack rate limit on User.Read.All', dur: '4 min',  impact: 'Identity refresh degraded; no message loss', sev: 'info' },
+    ];
+
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[{ label: 'Health', path: '/health' }, { label: 'System Status' }]} navigate={navigate} />
+        <PageTitle title="System Status" subtitle="Service health snapshot · last refreshed 12 seconds ago"
+          actions={<><Btn variant="secondary" icon="refresh">Refresh</Btn><Btn variant="ghost" icon="external">Open dashboard</Btn></>}
+        />
+
+        <div className="grid grid-cols-3 gap-4">
+          {cards.map(c => (
+            <Card key={c.name} accent={c.accent} className="p-5 cursor-pointer hover:shadow-md transition" onClick={() => navigate(c.path)}>
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <div className="mono text-[10px] uppercase tracking-wider text-bs-body">{c.name}</div>
+                  <div className="text-2xl font-bold text-bs-dark mt-1">{c.value}</div>
+                </div>
+                <StatusDot status={c.status} />
+              </div>
+              <div className="text-xs text-bs-body mb-2">{c.sub}</div>
+              <Sparkline values={c.spark} width={220} height={32} />
+            </Card>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <Card className="p-5">
+            <SectionHeader>Adapter Latency (last hour, p95)</SectionHeader>
+            <div className="space-y-3">
+              {[
+                { name: 'chat:write (Slack)',          val: 88 },
+                { name: 'reactions:write (Slack)',     val: 41 },
+                { name: 'files:write (Slack)',         val: 220 },
+                { name: 'POST /messages (Teams)',      val: 145 },
+                { name: 'POST /reactions (Teams)',     val: 78 },
+                { name: 'PATCH /messages (Teams)',     val: 91 },
+              ].map(r => (
+                <div key={r.name}>
+                  <div className="flex justify-between text-xs mb-1"><span className="text-bs-dark">{r.name}</span><span className="mono text-bs-body">{r.val}ms</span></div>
+                  <div className="h-1.5 bg-slate-100 rounded">
+                    <div className="h-full bg-bs-blue rounded" style={{ width: `${Math.min(100, r.val / 3)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+          <Card className="p-5" accent="amber">
+            <SectionHeader>Recent Incidents</SectionHeader>
+            <ul className="divide-y divide-bs-border">
+              {incidents.map((inc, i) => (
+                <li key={i} className="py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-center gap-2">
+                    <StatusDot status={inc.sev} />
+                    <span className="font-semibold text-sm text-bs-dark">{inc.title}</span>
+                    <Badge>{inc.dur}</Badge>
+                  </div>
+                  <div className="text-xs text-bs-body mt-1">{inc.ts} · {inc.impact}</div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  PAGES — Provisioning Queue (v0.2 first-class surface)
+  // ============================================================
+  const ProvisioningQueue = ({ navigate }) => {
+    const [tab, setTab] = useState('manual');
+    const manualPending = IDENTITIES.filter(i => i.status === 'pending_manual_link');
+
+    return (
+      <div className="p-8 space-y-6">
+        <Breadcrumb items={[
+          { label: 'Identities', path: '/identities' },
+          { label: 'Provisioning Queue' },
+        ]} navigate={navigate} />
+        <PageTitle
+          title="Provisioning Queue"
+          subtitle="Slack manual links, Teams auto-provisioning, and failures — all in one operator surface."
+          actions={<><Btn variant="secondary" icon="refresh">Refresh</Btn><Btn variant="secondary" icon="download">Export</Btn></>}
+        />
+
+        {/* Summary cards */}
+        <div className="grid grid-cols-3 gap-3">
+          <Card accent="amber" className="p-4">
+            <div className="mono text-[10px] uppercase tracking-wider text-bs-body">Manual Slack Links</div>
+            <div className="flex items-baseline gap-2 mt-1">
+              <div className="text-2xl font-bold text-bs-dark">{manualPending.length}</div>
+              <div className="text-xs text-bs-body">awaiting operator</div>
+            </div>
+            <div className="text-[11px] text-amber-700 mt-1">Oldest queued: 1h ago</div>
+          </Card>
+          <Card accent="blue" className="p-4">
+            <div className="mono text-[10px] uppercase tracking-wider text-bs-body">Teams Auto-Provisioning</div>
+            <div className="flex items-baseline gap-2 mt-1">
+              <div className="text-2xl font-bold text-bs-dark">{TEAMS_PROVISIONING.length}</div>
+              <div className="text-xs text-bs-body">last 24h · 1 in-flight</div>
+            </div>
+            <div className="text-[11px] text-emerald-700 mt-1">99.4% success · ~400ms p95</div>
+          </Card>
+          <Card accent="dark" className="p-4">
+            <div className="mono text-[10px] uppercase tracking-wider text-bs-body">Failed</div>
+            <div className="flex items-baseline gap-2 mt-1">
+              <div className="text-2xl font-bold text-bs-dark">{TEAMS_PROVISIONING_FAILED.length}</div>
+              <div className="text-xs text-bs-body">retrying · auto-backoff</div>
+            </div>
+            <div className="text-[11px] text-rose-700 mt-1">All Graph 408 timeouts</div>
+          </Card>
+        </div>
+
+        {/* Tabs */}
+        <div className="border-b border-bs-border flex gap-1">
+          <Tab active={tab === 'manual'} onClick={() => setTab('manual')}>
+            Manual Slack Links <span className="ml-1.5 mono text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">{manualPending.length}</span>
+          </Tab>
+          <Tab active={tab === 'teams'} onClick={() => setTab('teams')}>
+            Teams Auto-Provisioning <span className="ml-1.5 mono text-[10px] bg-bs-blue-bg text-bs-blue px-1.5 py-0.5 rounded">{TEAMS_PROVISIONING.length}</span>
+          </Tab>
+          <Tab active={tab === 'failed'} onClick={() => setTab('failed')}>
+            Failed <span className="ml-1.5 mono text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">{TEAMS_PROVISIONING_FAILED.length}</span>
+          </Tab>
+        </div>
+
+        {/* Manual Slack Links tab */}
+        {tab === 'manual' && (
+          <Card>
+            <div className="px-4 py-3 border-b border-bs-border bg-bs-amber-bg/50 flex items-start gap-3">
+              <Icon name="info" className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" />
+              <span className="text-xs text-bs-dark leading-relaxed">
+                These users sent a message in a bridged channel but have no Slack identity yet. The deployment intentionally drops the Slack Enterprise Grid requirement, so guest invitation is performed manually by an operator. Each pending message is held until the link is established, then released and relayed.
+              </span>
+            </div>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-bs-border">
+                <tr className="text-left mono text-[10px] uppercase tracking-wider text-bs-body">
+                  <th className="px-4 py-2.5">Identity</th>
+                  <th className="px-4 py-2.5">Email</th>
+                  <th className="px-4 py-2.5">Queued</th>
+                  <th className="px-4 py-2.5">Channel</th>
+                  <th className="px-4 py-2.5">First message</th>
+                  <th className="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-bs-border">
+                {manualPending.map(i => (
+                  <tr key={i.email} className="hover:bg-bs-amber-bg/40">
+                    <td className="px-4 py-3">
+                      <button onClick={() => navigate(`/identities/${encodeURIComponent(i.email)}`)} className="font-semibold text-bs-dark hover:text-bs-blue text-left">
+                        {i.name}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 mono text-xs text-bs-body">{i.email}</td>
+                    <td className="px-4 py-3 text-xs text-bs-dark">{i.pendingManualLink?.since}</td>
+                    <td className="px-4 py-3 text-xs text-bs-dark">{i.pendingManualLink?.channel}</td>
+                    <td className="px-4 py-3 text-xs text-bs-body italic max-w-xs truncate" title={i.pendingManualLink?.preview}>"{i.pendingManualLink?.preview}"</td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex gap-1.5">
+                        <Btn variant="primary" size="sm" icon="external">Invite</Btn>
+                        <Btn variant="secondary" size="sm" icon="link">Link existing</Btn>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {manualPending.length === 0 && (
+                  <tr><td colSpan="6" className="px-4 py-8 text-center text-bs-body">Queue is empty.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </Card>
+        )}
+
+        {/* Teams Auto-Provisioning tab */}
+        {tab === 'teams' && (
+          <Card>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-bs-border">
+                <tr className="text-left mono text-[10px] uppercase tracking-wider text-bs-body">
+                  <th className="px-4 py-2.5">Identity</th>
+                  <th className="px-4 py-2.5">Email</th>
+                  <th className="px-4 py-2.5">Guest ID</th>
+                  <th className="px-4 py-2.5">Channel</th>
+                  <th className="px-4 py-2.5 text-right">Latency</th>
+                  <th className="px-4 py-2.5 text-right">When</th>
+                  <th className="px-4 py-2.5">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-bs-border">
+                {TEAMS_PROVISIONING.map(t => (
+                  <tr key={t.email} className="hover:bg-bs-blue-bg">
+                    <td className="px-4 py-3">
+                      <button onClick={() => navigate(`/identities/${encodeURIComponent(t.email)}`)} className="font-semibold text-bs-dark hover:text-bs-blue text-left">
+                        {t.name}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 mono text-xs text-bs-body">{t.email}</td>
+                    <td className="px-4 py-3 mono text-xs text-bs-dark">{t.guest}</td>
+                    <td className="px-4 py-3 text-xs text-bs-dark">{t.channel}</td>
+                    <td className="px-4 py-3 text-right mono text-xs text-bs-body">{t.latency ? `${t.latency}ms` : '—'}</td>
+                    <td className="px-4 py-3 text-right text-xs text-bs-body">{t.when}</td>
+                    <td className="px-4 py-3">
+                      {t.guest === 'pending'
+                        ? <Badge tone="amber">In-flight</Badge>
+                        : <Badge tone="green">Done</Badge>
+                      }
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        )}
+
+        {/* Failed tab */}
+        {tab === 'failed' && (
+          <Card>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-bs-border">
+                <tr className="text-left mono text-[10px] uppercase tracking-wider text-bs-body">
+                  <th className="px-4 py-2.5">Identity</th>
+                  <th className="px-4 py-2.5">Email</th>
+                  <th className="px-4 py-2.5">When</th>
+                  <th className="px-4 py-2.5">Channel</th>
+                  <th className="px-4 py-2.5">Error</th>
+                  <th className="px-4 py-2.5 text-right">Attempts</th>
+                  <th className="px-4 py-2.5">Next retry</th>
+                  <th className="px-4 py-2.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-bs-border">
+                {TEAMS_PROVISIONING_FAILED.map(f => (
+                  <tr key={f.email} className="hover:bg-rose-50">
+                    <td className="px-4 py-3 font-semibold text-bs-dark">{f.name}</td>
+                    <td className="px-4 py-3 mono text-xs text-bs-body">{f.email}</td>
+                    <td className="px-4 py-3 text-xs text-bs-body">{f.when}</td>
+                    <td className="px-4 py-3 text-xs text-bs-dark">{f.channel}</td>
+                    <td className="px-4 py-3"><Badge tone="rose">{f.error}</Badge></td>
+                    <td className="px-4 py-3 text-right mono text-xs text-bs-dark">{f.attempts}</td>
+                    <td className="px-4 py-3 text-xs text-bs-body">{f.nextRetry}</td>
+                    <td className="px-4 py-3 text-right">
+                      <Btn variant="secondary" size="sm" icon="refresh">Retry now</Btn>
+                    </td>
+                  </tr>
+                ))}
+                {TEAMS_PROVISIONING_FAILED.length === 0 && (
+                  <tr><td colSpan="8" className="px-4 py-8 text-center text-bs-body">No failures.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </Card>
+        )}
+      </div>
+    );
+  };
+
+  // ============================================================
+  //  STUB PAGES (skeletal placeholders)
+  // ============================================================
+  const Stub = ({ navigate, breadcrumb, title, subtitle, sections }) => (
+    <div className="p-8 space-y-6">
+      <Breadcrumb items={breadcrumb} navigate={navigate} />
+      <PageTitle title={title} subtitle={subtitle} />
+      <Card className="p-8 text-center" accent="blue">
+        <div className="inline-flex items-center gap-2 mono text-[10px] uppercase tracking-wider text-bs-blue bg-bs-blue-bg px-3 py-1.5 rounded">
+          <Icon name="info" className="w-3.5 h-3.5" />
+          Skeletal Stub · Layout placeholder
+        </div>
+        <p className="mt-4 text-sm text-bs-body max-w-xl mx-auto">
+          This view is reachable from the navigation but isn't fleshed out in this prototype pass. The list below shows what would land here.
+        </p>
+        <div className="mt-6 grid grid-cols-2 gap-3 max-w-2xl mx-auto text-left">
+          {sections.map((s, i) => (
+            <div key={i} className="border border-bs-border rounded p-3 bg-slate-50">
+              <div className="mono text-[10px] uppercase tracking-wider text-bs-blue mb-1">{s.head}</div>
+              <div className="text-xs text-bs-body">{s.body}</div>
+            </div>
+          ))}
+        </div>
+      </Card>
+    </div>
+  );
+
+  // ============================================================
+  //  ROUTER + APP
+  // ============================================================
+  const App = () => {
+    const [route, setRoute] = useState('/dashboard');
+    const navigate = (path) => { setRoute(path); window.scrollTo(0, 0); };
+
+    let main;
+    const pairMatch = route.match(/^\/channels\/(pair_\w+)$/);
+    const idMatch   = route.match(/^\/identities\/(.+)$/);
+
+    if (route === '/dashboard') main = <Dashboard navigate={navigate} />;
+    else if (route === '/channels')                    main = <ChannelsAll navigate={navigate} />;
+    else if (route === '/channels/create')             main = <CreatePair navigate={navigate} />;
+    else if (route === '/channels/paused')             main = <Stub navigate={navigate} breadcrumb={[{ label: 'Channels', path: '/channels' }, { label: 'Paused Pairs' }]} title="Paused Pairs" subtitle="Pairs paused by an operator or auto-paused due to errors." sections={[
+        { head: 'Paused list', body: 'Same row layout as All Pairs, scoped to status=paused. Quick "Resume" action per row.' },
+        { head: 'Reason column', body: 'Why a pair is paused: manual operator action, repeated errors, OAuth scope revoked, etc.' },
+        { head: 'Bulk resume', body: 'Multi-select to resume several pairs at once with confirmation.' },
+        { head: 'Audit pivot', body: 'Click-through to audit_log entries scoped to the pair\'s pause/resume history.' },
+    ]} />;
+    else if (pairMatch)                                main = <PairDetail pairId={pairMatch[1]} navigate={navigate} />;
+    else if (route === '/identities')                  main = <IdentitiesAll navigate={navigate} />;
+    else if (route === '/identities/queue')            main = <ProvisioningQueue navigate={navigate} />;
+    else if (route === '/identities/manual')           main = <Stub navigate={navigate} breadcrumb={[{ label: 'Identities', path: '/identities' }, { label: 'Manual Provision' }]} title="Manual Provision" subtitle="Seed an identity by email when auto-provisioning isn't appropriate." sections={[
+        { head: 'Email-first form', body: 'Single email input; bridge resolves both platforms and shows what it found.' },
+        { head: 'Manual ID overrides', body: 'Optional fields to pin a specific Slack user ID or AAD object ID.' },
+        { head: 'Channel scope', body: 'Pick which bridged pairs the identity should be added to.' },
+        { head: 'Dry run', body: 'Preview the operation: scopes called, side effects expected, rollback plan.' },
+    ]} />;
+    else if (route === '/identities/departure')        main = <Stub navigate={navigate} breadcrumb={[{ label: 'Identities', path: '/identities' }, { label: 'Departure Watch' }]} title="Departure Watch" subtitle="Identities in the 30-day soft-delete grace window." sections={[
+        { head: 'Grace-window list', body: 'Soft-deleted identities with countdown to hard revoke; exit reason; replayable late-edit window.' },
+        { head: 'Restore action', body: 'One-click restore if a departure was processed in error.' },
+        { head: 'Hard-revoke now', body: 'Skip the grace window for compliance-driven removals.' },
+        { head: 'SCIM correlation', body: 'Show the directory-sync event that triggered the soft delete.' },
+    ]} />;
+    else if (idMatch && !['queue','manual','departure'].includes(idMatch[1])) main = <IdentityDetail email={idMatch[1]} navigate={navigate} />;
+    else if (route === '/activity')                    main = <AuditLog navigate={navigate} />;
+    else if (route === '/activity/trace')              main = <MessageTrace navigate={navigate} />;
+    else if (route === '/activity/errors')             main = <Stub navigate={navigate} breadcrumb={[{ label: 'Activity', path: '/activity' }, { label: 'Errors' }]} title="Errors" subtitle="Audit log filtered to severity ≥ warn." sections={[
+        { head: 'Error feed', body: 'Same UX as Audit Log, but pre-filtered to warn + error severity.' },
+        { head: 'Trend overlay', body: 'Error rate per kind over time; click a kind to drill in.' },
+        { head: 'Suggested actions', body: 'For known error patterns, surface remediation hints (e.g., scope revoked → re-consent).' },
+        { head: 'Mute / acknowledge', body: 'Operators can ack errors so dashboards don\'t keep nagging about known issues.' },
+    ]} />;
+    else if (route === '/health')                      main = <HealthStatus navigate={navigate} />;
+    else if (route === '/health/slack')                main = <Stub navigate={navigate} breadcrumb={[{ label: 'Health', path: '/health' }, { label: 'Slack Adapter' }]} title="Slack Adapter" subtitle="Slack-specific health: API rate, scope health, token freshness." sections={[
+        { head: 'API call breakdown', body: 'Per-method success rate and latency (chat:write, files:write, reactions:write, etc.).' },
+        { head: 'Token / scope status', body: 'Current bot/user tokens, expirations, granted scopes vs required.' },
+        { head: 'Rate-limit headroom', body: 'Tier-1/2/3 limits, current usage, projected exhaustion.' },
+        { head: 'Recent webhooks', body: 'Last 100 incoming Events API calls with verification status.' },
+    ]} />;
+    else if (route === '/health/teams')                main = <Stub navigate={navigate} breadcrumb={[{ label: 'Health', path: '/health' }, { label: 'Teams Adapter' }]} title="Teams Adapter" subtitle="Teams-specific health: Graph throttling, bot framework status." sections={[
+        { head: 'Graph throttling', body: 'Per-resource throttling state, retry-after queue depth.' },
+        { head: 'Bot Framework status', body: 'Service status, JWT validation health, activity throughput.' },
+        { head: 'App registration', body: 'Tenant consent status, certificate expirations, secret rotations.' },
+        { head: 'Change notification health', body: 'Subscription expirations, missed notifications, replay status.' },
+    ]} />;
+    else if (route === '/health/queues')               main = <Stub navigate={navigate} breadcrumb={[{ label: 'Health', path: '/health' }, { label: 'Queues' }]} title="Queues" subtitle="Per-queue depth, throughput, age." sections={[
+        { head: 'Per-queue cards', body: 'Inbound (slack, teams), outbound (slack, teams), files, identity provisioning.' },
+        { head: 'Depth / age / throughput', body: 'Three live metrics per queue with trend lines.' },
+        { head: 'Stalled detection', body: 'Items in queue > 60s flagged; drill-in to see why.' },
+        { head: 'Replay panel', body: 'Operator-gated controls to drain or replay a queue.' },
+    ]} />;
+    else if (route === '/health/rate-limits')          main = <Stub navigate={navigate} breadcrumb={[{ label: 'Health', path: '/health' }, { label: 'Rate Limits' }]} title="Rate Limits" subtitle="Current usage vs ceiling per platform." sections={[
+        { head: 'Slack tiers', body: 'Tier-1 / Tier-2 / Tier-3 / Tier-4 usage gauges with rolling window.' },
+        { head: 'Graph categories', body: 'Per Graph throttling category (mailbox, application, etc.).' },
+        { head: 'Adaptive throttle', body: 'Whether the bridge is in burst-smoothing mode and why.' },
+        { head: 'Override controls', body: 'Operator-only: temporary ceiling adjustments with audit trail.' },
+    ]} />;
+    else if (route === '/health/incidents')            main = <Stub navigate={navigate} breadcrumb={[{ label: 'Health', path: '/health' }, { label: 'Recent Incidents' }]} title="Recent Incidents" subtitle="Auto-collected from alerting." sections={[
+        { head: 'Incident list', body: 'Time, duration, severity, impact summary, post-mortem link.' },
+        { head: 'Auto-detection', body: 'How the incident was detected (alert rule, SLO breach, manual).' },
+        { head: 'Recovery actions', body: 'What the bridge or operator did to recover; replays performed.' },
+        { head: 'Trend heat-map', body: 'Incident frequency by component over time.' },
+    ]} />;
+    else if (route === '/configuration')               main = <Stub navigate={navigate} breadcrumb={[{ label: 'Configuration', path: '/configuration' }, { label: 'Loaded Config' }]} title="Loaded Configuration" subtitle="Read-only view of the deployment's YAML config." sections={[
+        { head: 'YAML viewer', body: 'Syntax-highlighted, collapsible sections matching the config schema.' },
+        { head: 'Diff vs file', body: 'Show drift between loaded-in-memory config and the on-disk file.' },
+        { head: 'Validation', body: 'Schema validation status; warnings for soft errors (deprecated fields, etc.).' },
+        { head: 'Source link', body: 'Deep link to the per-client config repo / file revision.' },
+    ]} />;
+    else if (route === '/configuration/compliance')    main = <Stub navigate={navigate} breadcrumb={[{ label: 'Configuration', path: '/configuration' }, { label: 'Compliance Profile' }]} title="Compliance Profile" subtitle="Current profile + change history." sections={[
+        { head: 'Active profile', body: 'default · hipaa-ready · fedramp-adjacent · hardened-self-hosted; what each turns on/off.' },
+        { head: 'Profile diff', body: 'Side-by-side comparison: what changes if you switch profiles.' },
+        { head: 'Change history', body: 'Audit trail of profile transitions with operator and reason.' },
+        { head: 'Compliance attestations', body: 'Links to current attestation docs for this deployment.' },
+    ]} />;
+    else if (route === '/configuration/reload')        main = <Stub navigate={navigate} breadcrumb={[{ label: 'Configuration', path: '/configuration' }, { label: 'Reload Config' }]} title="Reload Configuration" subtitle="Trigger a config reload after committing a change." sections={[
+        { head: 'Reload trigger', body: 'Big confirm button with operator-role gating.' },
+        { head: 'Diff preview', body: 'Before/after view of what will change at runtime; impact summary.' },
+        { head: 'Safe-rollout', body: 'Rolling reload across replicas; auto-rollback on failed health checks.' },
+        { head: 'History', body: 'Previous reloads with operator, timestamp, success/fail.' },
+    ]} />;
+    else if (route === '/configuration/secrets')       main = <Stub navigate={navigate} breadcrumb={[{ label: 'Configuration', path: '/configuration' }, { label: 'Secrets Status' }]} title="Secrets Status" subtitle="Which secrets are populated and when last rotated. Never shows values." sections={[
+        { head: 'Secret inventory', body: 'Each expected secret with status: populated / missing / expired / rotating.' },
+        { head: 'Rotation schedule', body: 'Last rotation, next scheduled, hooks that run on rotation.' },
+        { head: 'KMS key health', body: 'Backing KMS key state, region, IAM access patterns.' },
+        { head: 'Self-test', body: 'Operator-triggered "decrypt-and-verify" health check across all secrets.' },
+    ]} />;
+    else if (route === '/settings')                    main = <Stub navigate={navigate} breadcrumb={[{ label: 'Settings', path: '/settings' }, { label: 'Users' }]} title="Admin Users" subtitle="Who can access this admin UI." sections={[
+        { head: 'User list', body: 'Email, role, last sign-in, IdP group claims that mapped them in.' },
+        { head: 'Add / remove', body: 'Bound to IdP group membership; manual overrides allowed and audited.' },
+        { head: '2FA enforcement', body: 'Per-user 2FA status (enforced via IdP).' },
+        { head: 'Audit pivot', body: 'Click-through to audit_log scoped to admin user actions.' },
+    ]} />;
+    else if (route === '/settings/roles')              main = <Stub navigate={navigate} breadcrumb={[{ label: 'Settings', path: '/settings' }, { label: 'Roles' }]} title="Roles" subtitle="Operator vs Viewer · IdP group mapping." sections={[
+        { head: 'Role list', body: 'Operator (full access) and Viewer (read-only); permission matrix.' },
+        { head: 'Group mapping', body: 'Which IdP groups grant which role; conflict resolution.' },
+        { head: 'Custom roles', body: 'Optional custom roles for restricted access (e.g., compliance-only).' },
+        { head: 'Effective permissions', body: 'For any user, show what they can actually do today.' },
+    ]} />;
+    else if (route === '/settings/sessions')           main = <Stub navigate={navigate} breadcrumb={[{ label: 'Settings', path: '/settings' }, { label: 'Active Sessions' }]} title="Active Sessions" subtitle="Currently authenticated admin sessions." sections={[
+        { head: 'Session list', body: 'User, IP, started, last active, IdP token expiration.' },
+        { head: 'Force kick', body: 'Per-session and bulk session termination.' },
+        { head: 'Anomaly flags', body: 'New IPs, unusual hours, simultaneous sessions.' },
+        { head: 'Session policy', body: 'Sliding/absolute timeouts, idle warnings.' },
+    ]} />;
+    else if (route === '/settings/idp')                main = <Stub navigate={navigate} breadcrumb={[{ label: 'Settings', path: '/settings' }, { label: 'IdP Config' }]} title="IdP Config" subtitle="Read-only — set at deploy time." sections={[
+        { head: 'IdP details', body: 'Provider (Google Workspace / M365 / Okta), client ID, callback URL.' },
+        { head: 'Health', body: 'Token validation working / failing; OIDC discovery doc reachable.' },
+        { head: 'Group claim mapping', body: 'Which claim path is used to derive role assignments.' },
+        { head: 'Re-deploy reminder', body: 'Banner: changing IdP requires a deployment update, not a runtime change.' },
+    ]} />;
+    else if (route === '/settings/tokens')             main = <Stub navigate={navigate} breadcrumb={[{ label: 'Settings', path: '/settings' }, { label: 'API Tokens' }]} title="API Tokens" subtitle="Programmatic access for runbooks and CI." sections={[
+        { head: 'Token list', body: 'Name, scope, created, last used, expires.' },
+        { head: 'Create token', body: 'Scoped to specific operations (e.g., read audit_log only); one-time display.' },
+        { head: 'Rotation', body: 'Self-service rotation with grace overlap.' },
+        { head: 'Usage analytics', body: 'Per-token call counts and last-N requests.' },
+    ]} />;
+    else main = <Dashboard navigate={navigate} />;
+
+    return (
+      <div className="min-h-screen flex bg-bs-bg">
+        <Sidebar route={route} navigate={navigate} />
+        <div className="flex-1 flex flex-col min-w-0">
+          <TopBar navigate={navigate} />
+          <main className="flex-1">{main}</main>
+          <footer className="px-8 py-4 text-[10px] mono uppercase tracking-wider text-slate-400 border-t border-bs-border bg-white flex justify-between">
+            <span>BitStorm Bridge · Confidential · v0.2 prototype</span>
+            <span>Prototype build · not a production console</span>
+          </footer>
+        </div>
+      </div>
+    );
+  };
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

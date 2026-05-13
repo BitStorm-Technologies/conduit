@@ -11,6 +11,10 @@ from pydantic import BaseModel
 from .config import get_settings
 from .db import close_db, init_db
 
+# Teams adapter (Story -1.4B migration - Teams SDK Python)
+from .teams_adapter import TeamsAdapterV2
+from .webhook_routes import router as webhook_router
+
 structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
@@ -48,7 +52,7 @@ class ReadinessResponse(BaseModel):
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+async def lifespan(fastapi_app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan manager.
 
     Handles startup and shutdown events.
@@ -63,6 +67,31 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # Initialize database
     init_db()
+
+    # Initialize Teams adapter (Story -1.4B)
+    teams_adapter = TeamsAdapterV2()
+
+    # Create Teams message handler
+    async def teams_message_handler(message, ctx):
+        # TODO: This will be connected to the relay engine in Epic 0
+        # For now, just log that we received the message
+        logger.info(
+            "teams_incoming_message",
+            sender_name=message.sender_name,
+            text_length=len(message.text),
+            conversation_id=message.conversation_id,
+        )
+
+    # Initialize Teams adapter with the FastAPI app
+    await teams_adapter.initialize(fastapi_app, message_handler=teams_message_handler)
+
+    # Store adapter in app state for health checks
+    fastapi_app.state.teams_adapter = teams_adapter
+
+    logger.info(
+        "teams_adapter_ready",
+        bot_id=teams_adapter.app.bot_id[:8] + "..." if teams_adapter.app and teams_adapter.app.bot_id else None,
+    )
 
     # TODO: Start background workers here in future stories
 
@@ -89,6 +118,10 @@ def create_app() -> FastAPI:
         docs_url="/docs" if settings.environment != "production" else None,
         redoc_url="/redoc" if settings.environment != "production" else None,
     )
+
+    # Store Teams adapter reference in app state for health checks
+    # This will be set during lifespan initialization
+    app.state.teams_adapter = None
 
     # Health endpoints
     @app.get(
@@ -138,6 +171,16 @@ def create_app() -> FastAPI:
             logger.error("Secret store health check failed", error=str(e))
             checks["secrets"] = f"error: {e}"
 
+        # Check Teams adapter (Story -1.4B)
+        try:
+            if hasattr(app.state, "teams_adapter") and app.state.teams_adapter and app.state.teams_adapter.app:
+                checks["teams"] = "ok"
+            else:
+                checks["teams"] = "initializing"
+        except Exception as e:
+            logger.error("Teams adapter health check failed", error=str(e))
+            checks["teams"] = f"error: {e}"
+
         # Determine overall status
         overall_status = "ok" if all(v == "ok" for v in checks.values()) else "degraded"
 
@@ -152,6 +195,9 @@ def create_app() -> FastAPI:
             "version": "0.1.0",
             "status": "running",
         }
+
+    # Webhook routes (Slack and Teams)
+    app.include_router(webhook_router)
 
     return app
 

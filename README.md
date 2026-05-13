@@ -10,6 +10,23 @@ Conduit is a bidirectional messaging bridge that connects Slack and Microsoft Te
 
 Version: 0.1.0
 
+## Current Status
+
+**Phase:** -1 (Sandbox & API Validation)
+**Last Updated:** May 10, 2026
+
+### Completed Stories
+- ✅ Story -1.1 — Repo scaffold
+- ✅ Story -1.4 — Teams SDK spike (Bot Framework → migrated to Teams SDK Python v2.0.0)
+- ✅ Story -1.5 — Slack SDK spike (OAuth flow, webhook verification, event parsing validated)
+
+### In Progress
+- ⏳ Story -1.2 — Slack sandbox workspace setup
+- ⏳ Story -1.3 — Teams developer tenant setup
+
+### Epic Status
+Epic -1 validates the platform shape before writing production code. The Teams SDK decision is locked in via ADR-003 v0.3 (Teams SDK Python) and the Slack SDK decision is confirmed (no ADR needed—using original slack-sdk 3.33.0). Both SDK spikes are complete with full smoke test coverage.
+
 ## Development
 
 ### Prerequisites
@@ -55,7 +72,10 @@ docker compose --profile tunnel up
 - **User Stories**: `docs/USER_STORIES.md`
 - **System Design**: `docs/SYSTEM_DESIGN.md`
 - **Product Requirements**: `docs/CrossPlatformMessagingBridge.md`
-- **Runbooks**: `runbooks/`
+- **Spikes & Research**: `docs/spikes/`
+  - [Teams SDK Comparison & ADR-003](docs/spikes/teams-sdk-comparison.md)
+  - [Story -1.4 Summary](docs/spikes/story_-1.4-summary.md)
+- **Runbooks**: `runbooks/` (to be added in Epic 0)
 
 ## License
 

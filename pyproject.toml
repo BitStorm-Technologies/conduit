@@ -19,7 +19,9 @@ dependencies = [
     "passlib[bcrypt]>=1.7.4",
     "jinja2>=3.1.4",
     "slack-sdk>=3.33.0",
-    # botbuilder packages added after SDK spike (Story -1.4)
+    # Microsoft Teams SDK Python (Story -1.4B migration - replaces deprecated Bot Framework)
+    "microsoft-teams-apps>=2.0.0",
+    "microsoft-teams-api>=2.0.0",
     "prometheus-fastapi-instrumentator>=7.0.0",
 ]
 
@@ -69,7 +71,7 @@ ignore_missing_imports = false
 
 [[tool.mypy.overrides]]
 module = [
-    "botbuilder.*",
+    # Note: Teams SDK has full type support, no overrides needed
     "prometheus_fastapi_instrumentator",
 ]
 ignore_missing_imports = true

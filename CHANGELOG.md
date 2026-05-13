@@ -8,7 +8,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Repo scaffold for Conduit project
+- ✅ Slack SDK spike complete (Story -1.5) — validated OAuth flow, webhook verification, event parsing, loop prevention
+- Slack adapter implementation with AsyncWebClient integration (`src/bridge/slack_adapter.py`)
+- Slack webhook routes updated to use SignatureVerifier from slack-sdk
+- Smoke test suite for Slack SDK (10 tests passing)
+- Slack SDK cheat sheet (`docs/spikes/SLACK-SDK-CHEAT-SHEET.md`)
+- Story -1.5 completion summary (`docs/spikes/STORY_-1.5-COMPLETION-SUMMARY.md`)
+- ✅ Teams SDK Python migration complete (Story -1.4B) — replacing deprecated Bot Framework
+- Teams adapter using `microsoft-teams-apps` and `microsoft-teams-api` v2.0.0
+- Smoke tests for Teams SDK integration (9 tests passing)
+- FastAPIAdapter integration with existing FastAPI app
+- **Course correction documentation:** Teams SDK Python evaluation after discovering Bot Framework deprecation (May 10, 2026)
+- **Critical finding:** Bot Framework SDK archived, no support tickets accepted after Dec 31, 2025
+- Migration documentation: `docs/spikes/teams-sdk-critical-update.md`, `teams-sdk-v2-evaluation.md`, `story_-1.4b-action-plan.md`, `DAY2-COMPLETION-SUMMARY.md`
+- Teams SDK cheat sheet: `docs/spikes/TEAMS-SDK-CHEAT-SHEET.md`
+- ✅ ADR-003 v0.3 architecture decision record documenting Teams SDK selection
+- Architecture documentation directory with ADR tracking (`docs/architecture/`)
+- Webhook routes for Slack (`/slack/webhook`, `/slack/install`, `/slack/oauth/callback`)
+- Custom exceptions: `TransientError`, `PermanentError`, `BridgeError`, and platform-specific errors
+- ~~Python Bot Framework SDK integration (botbuilder-* packages 4.17.1)~~ *(Deprecated and removed - see migration notes)*
+- ~~TeamsAdapter prototype with CloudAdapter-based JWT verification~~ *(Removed - replaced with Teams SDK)*
+- ~~Smoke test suite validating Bot Framework integration~~ *(Removed - replaced with Teams SDK tests)*
+- ✅ ADR-003 v0.3: Teams SDK Python with FastAPIAdapter — Replaced deprecated Bot Framework recommendation
+- ADR-003 v0.3: `docs/architecture/ADR-003.md` — Complete documentation of Teams SDK decision
+
+### Changed
+- Updated pyproject.toml: removed `botbuilder-*`, added `microsoft-teams-apps` and `microsoft-teams-api`
 - Python 3.12 project structure with `uv` package manager
 - FastAPI application factory with health endpoints (`/health/live`, `/health/ready`, `/`)
 - Pydantic configuration models with nested config support (`BridgeConfig`, `DatabaseConfig`, `SecretStoreConfig`, etc.)
@@ -24,10 +49,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Documentation: PRD, System Design, User Stories
 
 ### Changed
-- N/A
+- ✅ **Teams SDK migration complete:** Replaced Bot Framework v4 with Microsoft Teams SDK Python (microsoft-teams-apps, microsoft-teams-api)
+ - Bot Framework SDK v4 was archived by Microsoft on December 31, 2025
+ - Teams SDK Python is now the strategic direction and is Generally Available
+- Updated pyproject.toml with Teams SDK packages
+- Removed duplicate package entries
+- Teams adapter renamed from `teams_adapter_v2.py` to `teams_adapter.py`
+- Archived deprecated Bot Framework code to `docs/spikes/deprecated/`
+- Python 3.12 project structure with `uv` package manager
 
 ### Deprecated
-- N/A
+- **Bot Framework SDK v4:** Archived by Microsoft, no support after Dec 31, 2025
+  - Package: `botbuilder-*` (4.17.1)
+  - Status: Deprecated, switching to `microsoft-teams-apps`
+  - Docs: [teams-sdk-critical-update.md](docs/spikes/teams-sdk-critical-update.md)
 
 ### Removed
 - N/A
@@ -36,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - N/A
 
 ### Security
-- N/A
+- Reviewed Bot Framework deprecation timeline (Dec 31, 2025) - validated need to migrate to Teams SDK
 
 ---
 

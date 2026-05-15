@@ -75,7 +75,19 @@ docker compose --profile tunnel up
 - **Spikes & Research**: `docs/spikes/`
   - [Teams SDK Comparison & ADR-003](docs/spikes/teams-sdk-comparison.md)
   - [Story -1.4 Summary](docs/spikes/story_-1.4-summary.md)
-- **Runbooks**: `runbooks/` (to be added in Epic 0)
+- **Runbooks**: `docs/runbooks/`
+  - [Deployment setup](docs/runbooks/deployment-setup.md) — stand up Slack + Teams for a new deployment
+- **Deployment provisioning**: [`deploy/README.md`](deploy/README.md) — template + values pattern for per-client Slack/Teams app manifests
+
+## Deployments
+
+Conduit is single-tenant per deployment (PRD §3). Each client engagement gets its own values file under `deployments/<name>.values.yaml`, which renders to platform-specific manifests in `build/<name>/`. The BitStorm internal sandbox lives at `deployments/bitstorm-sandbox.values.yaml`.
+
+```bash
+uv run python scripts/render_deployment.py bitstorm-sandbox
+```
+
+See `deploy/README.md` for the full pattern.
 
 ## License
 

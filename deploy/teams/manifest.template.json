@@ -1,0 +1,43 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "0.1.0",
+  "id": "${teams_app_uuid}",
+  "packageName": "${package_name}",
+  "developer": {
+    "name": "${developer_name}",
+    "websiteUrl": "${developer_url}",
+    "privacyUrl": "${privacy_url}",
+    "termsOfUseUrl": "${terms_url}"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "${app_display_name}",
+    "full": "${app_display_name_full}"
+  },
+  "description": {
+    "short": "${app_description_short}",
+    "full": "${app_description_long}"
+  },
+  "accentColor": "${accent_color}",
+  "bots": [
+    {
+      "botId": "${entra_app_id}",
+      "scopes": ["team", "personal", "groupChat"],
+      "isNotificationOnly": false,
+      "supportsFiles": false,
+      "supportsCalling": false,
+      "supportsVideo": false
+    }
+  ],
+  "permissions": [
+    "identity",
+    "messageTeamMembers"
+  ],
+  "validDomains": [
+    "${tunnel_host}"
+  ]
+}

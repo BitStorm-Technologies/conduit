@@ -1,0 +1,65 @@
+# Per-deployment values for the Conduit bridge.
+# Copy to <deployment-name>.values.yaml and fill in.
+#
+# These values are template substitutions used by scripts/render_deployment.py
+# to produce build/<deployment-name>/slack/app-manifest.yaml and
+# build/<deployment-name>/teams/manifest.json. They do NOT replace config.yaml
+# or secrets — those live in their own files (config.yaml, secrets.dev.yaml,
+# or AWS Secrets Manager) per PRD §16.
+
+# Deployment identifier — also used as the build output directory name.
+# Pick a stable kebab-case slug (e.g., bitstorm-sandbox, dsi-devhouse-pilot, madrivo-prod).
+deployment_name: example-deployment
+
+# Public hostname where the bridge is reachable. Slack/Teams will call webhooks here.
+# No scheme, no trailing slash. For sandbox/dev this is your Cloudflare tunnel hostname.
+tunnel_host: example.trycloudflare.com
+
+# --- App identity (shown in Slack/Teams app stores) ---
+
+# Display name of the Slack/Teams app. Usually "Conduit Bridge" — clients may rebrand.
+app_display_name: Conduit Bridge
+
+# Long-form variant used in Teams' "full name" field.
+app_display_name_full: Conduit Bridge (Slack ↔ Teams)
+
+# Bot user display name in Slack. Usually matches app_display_name.
+bot_display_name: Conduit Bridge
+
+app_description_short: Bridge messages between Slack and Microsoft Teams.
+app_description_long: Conduit relays messages between Slack and Microsoft Teams with sender attribution and identity mapping.
+
+# Hex color used as the Slack app background and the Teams accentColor.
+accent_color: "#1d1d1d"
+
+# --- Developer info (Teams manifest requires this) ---
+
+developer_name: Example Operator
+developer_url: https://example.com
+privacy_url: https://example.com/privacy
+terms_url: https://example.com/terms
+
+# Reverse-DNS package name for the Teams app. Must be unique per deployment.
+package_name: com.example.conduit
+
+# --- Teams-specific identifiers ---
+
+# Fresh UUID for the Teams app package itself (NOT the bot).
+# Generate with: python -c "import uuid; print(uuid.uuid4())"
+teams_app_uuid: 00000000-0000-0000-0000-000000000000
+
+# Entra ID (Azure AD) Application (client) ID — populated after registering
+# the bot in the Azure portal. This is also TEAMS_APP_ID in secrets.dev.yaml.
+entra_app_id: 00000000-0000-0000-0000-000000000000
+
+# --- Slack workspace metadata (informational; used by the runbook, not the manifest) ---
+
+slack_workspace_name: example-workspace
+slack_workspace_url: https://example-workspace.slack.com
+
+# --- Secret storage references ---
+
+# Where the operator stores the harvested credentials. Used by the runbook,
+# not by the bridge runtime. The bridge itself reads from the secret store
+# configured in config.yaml.
+secrets_vault: 1Password / Example / Conduit deployment

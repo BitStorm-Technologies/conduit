@@ -68,6 +68,7 @@ gcp-oauth.keys.json
 
 # Tunnel
 tunnel.yaml
+tunnel-credentials.json
 cloudflared/
 
 # Alembic

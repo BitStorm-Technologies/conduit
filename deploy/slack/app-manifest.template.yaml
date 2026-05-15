@@ -1,0 +1,36 @@
+# Slack app manifest TEMPLATE.
+# Render with: scripts/render_deployment.py <deployment-name>
+# Values supplied from deployments/<deployment-name>.values.yaml
+#
+# Scopes and event subscriptions are deliberately NOT templated — they are
+# determined by the bridge code (PRD §15.1) and must be identical across
+# every deployment.
+
+display_information:
+  name: ${app_display_name}
+  description: ${app_description_short}
+  background_color: "${accent_color}"
+  long_description: ${app_description_long}
+features:
+  bot_user:
+    display_name: ${bot_display_name}
+    always_online: true
+oauth_config:
+  redirect_urls:
+    - https://${tunnel_host}/slack/oauth/callback
+  scopes:
+    bot:
+      - channels:read
+      - channels:history
+      - chat:write
+      - users:read
+      - users:read.email
+      - team:read
+settings:
+  event_subscriptions:
+    request_url: https://${tunnel_host}/slack/webhook
+    bot_events:
+      - message.channels
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

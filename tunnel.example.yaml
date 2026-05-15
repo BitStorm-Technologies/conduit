@@ -1,0 +1,17 @@
+# Cloudflare named-tunnel config. Copy to tunnel.yaml and fill in.
+# Used by `docker compose --profile tunnel up`.
+#
+# Prereq: run on your host first to create the tunnel + DNS route:
+#   cloudflared tunnel login
+#   cloudflared tunnel create conduit-dev
+#   cloudflared tunnel route dns conduit-dev conduit-dev.bitstormtech.com
+# Then copy ~/.cloudflared/<tunnel-uuid>.json into ./tunnel-credentials.json
+# and reference its path below.
+
+tunnel: conduit-dev
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  - hostname: conduit-dev.bitstormtech.com
+    service: http://bridge:8080
+  - service: http_status:404

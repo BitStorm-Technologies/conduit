@@ -1,0 +1,36 @@
+# BitStorm internal sandbox deployment values.
+# This is the dogfood/dev deployment, not a client deployment.
+# Renders into build/bitstorm-sandbox/.
+
+deployment_name: bitstorm-sandbox
+
+# Filled in at sandbox bring-up time. With Cloudflare quick-tunnel this changes
+# on every restart; with the named tunnel (conduit-dev.bitstormtech.com) it's stable.
+tunnel_host: REPLACE-WITH-TUNNEL-HOST
+
+app_display_name: Conduit Bridge
+app_display_name_full: Conduit Bridge (Slack ↔ Teams)
+bot_display_name: Conduit Bridge
+
+app_description_short: Bridge messages between Slack and Microsoft Teams.
+app_description_long: Conduit relays messages between Slack and Microsoft Teams with sender attribution and identity mapping. This is BitStorm's internal sandbox deployment.
+
+accent_color: "#1d1d1d"
+
+developer_name: BitStorm Technologies
+developer_url: https://bitstormtech.com
+privacy_url: https://bitstormtech.com/privacy
+terms_url: https://bitstormtech.com/terms
+
+package_name: com.bitstormtech.conduit.sandbox
+
+# Generate once and keep stable for this deployment.
+teams_app_uuid: REPLACE-WITH-FRESH-UUID
+
+# Filled in after creating the Entra ID app registration in the Azure portal.
+entra_app_id: REPLACE-WITH-ENTRA-APP-ID
+
+slack_workspace_name: bitstorm-bridge-standard-sandbox
+slack_workspace_url: https://bitstorm-bridge-standard-sandbox.slack.com
+
+secrets_vault: 1Password / BitStorm / Conduit sandbox

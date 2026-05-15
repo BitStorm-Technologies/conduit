@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Deployment provisioning scaffold: `deploy/` templates + `deployments/<name>.values.yaml` per-deployment values + `scripts/render_deployment.py` renderer. Honors PRD §3 single-tenant-per-deployment model — one codebase, N rendered deployments. See `deploy/README.md`.
+- `deployments/bitstorm-sandbox.values.yaml` — BitStorm internal sandbox values
+- `deployments/example.values.yaml` — canonical values file shape for new deployments
+- `docs/runbooks/deployment-setup.md` — deployment-agnostic Slack + Teams provisioning runbook (worked example: BitStorm sandbox)
+- `deploy/slack/README.md`, `deploy/teams/README.md`, `deploy/tunnel/README.md` — per-platform provisioning notes
+- `tunnel.example.yaml` — Cloudflare named-tunnel config template
 - ✅ Slack SDK spike complete (Story -1.5) — validated OAuth flow, webhook verification, event parsing, loop prevention
 - Slack adapter implementation with AsyncWebClient integration (`src/bridge/slack_adapter.py`)
 - Slack webhook routes updated to use SignatureVerifier from slack-sdk

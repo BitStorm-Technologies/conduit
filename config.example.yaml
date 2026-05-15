@@ -87,7 +87,7 @@ slack:
     - "team:read"
 
 # Teams configuration (filled in after SDK spike in Story -1.4)
-teams:
-  app_id: "${TEAMS_APP_ID}"
-  app_password: "${TEAMS_APP_PASSWORD}"
-  tenant_id: "${TEAMS_TENANT_ID}"
+# Teams credentials (app_id, app_password, tenant_id) live in the secret
+# store — see secrets.example.yaml under the `teams:` key. Don't put them
+# here; teams_adapter.py reads them via get_secrets() so production can
+# back the secret store with AWS Secrets Manager.

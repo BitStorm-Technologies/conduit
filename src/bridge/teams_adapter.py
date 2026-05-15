@@ -17,8 +17,8 @@ from typing import Self
 from microsoft_teams.api import MessageActivity
 from microsoft_teams.apps import App, FastAPIAdapter
 
-from .config import get_settings
 from .exceptions import PermanentError, TransientError
+from .secrets import get_secrets
 
 
 @dataclass
@@ -109,11 +109,11 @@ class TeamsSDKApp:
             message_handler: Optional async function to call for each message.
                             Signature: async handler(normalized_message: TeamsMessage)
         """
-        settings = get_settings()
+        secrets = get_secrets()
 
-        self.app_id = settings.teams.app_id
-        self.app_secret = settings.teams.app_password
-        self.tenant_id = settings.teams.tenant_id
+        self.app_id = secrets.get_secret("teams.app_id")
+        self.app_secret = secrets.get_secret("teams.app_password")
+        self.tenant_id = secrets.get_secret("teams.tenant_id")
         self.message_handler = message_handler
 
         # Store the bot ID for loop prevention

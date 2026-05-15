@@ -30,8 +30,9 @@ services:
       - POSTGRES_DB=bridge
       - POSTGRES_USER=bridge
       - POSTGRES_PASSWORD=bridge
-    ports:
-      - "5432:5432"
+    # No host port mapping — bridge reaches postgres via the internal docker
+    # network as postgres:5432. Add a `ports: ["5433:5432"]` mapping if you
+    # need to psql in from the host.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

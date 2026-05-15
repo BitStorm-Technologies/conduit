@@ -18,7 +18,7 @@ RUN useradd -m -u 1000 bridgeuser && \
 WORKDIR /app
 
 # Copy project files
-COPY --chown=bridgeuser:bridgeuser pyproject.toml ./
+COPY --chown=bridgeuser:bridgeuser pyproject.toml README.md ./
 COPY --chown=bridgeuser:bridgeuser src/ ./src/
 
 # Install dependencies

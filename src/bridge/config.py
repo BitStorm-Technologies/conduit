@@ -229,10 +229,10 @@ def load_config(config_path: str | Path | None = None) -> BridgeConfig:
         with open(config_path) as f:
             config_dict = yaml.safe_load(f) or {}
 
-    # Override with DATABASE_URL env var if set
+    # Override with DATABASE_URL env var if set (env wins over config.yaml)
     database_url = os.getenv("DATABASE_URL")
-    if database_url and "database" not in config_dict:
-        config_dict["database"] = {"url": database_url}
+    if database_url:
+        config_dict.setdefault("database", {})["url"] = database_url
 
     return BridgeConfig(**config_dict)
 

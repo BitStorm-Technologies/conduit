@@ -6,7 +6,7 @@ deployment_name: bitstorm-sandbox
 
 # Filled in at sandbox bring-up time. With Cloudflare quick-tunnel this changes
 # on every restart; with the named tunnel (conduit-dev.bitstormtech.com) it's stable.
-tunnel_host: REPLACE-WITH-TUNNEL-HOST
+tunnel_host: quiz-bureau-lexmark-pct.trycloudflare.com
 
 app_display_name: Conduit Bridge
 app_display_name_full: Conduit Bridge (Slack ↔ Teams)

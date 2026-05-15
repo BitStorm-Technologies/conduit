@@ -1,5 +1,6 @@
 """FastAPI application factory and main entry point."""
 
+import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
@@ -14,6 +15,14 @@ from .db import close_db, init_db
 # Teams adapter (Story -1.4B migration - Teams SDK Python)
 from .teams_adapter import TeamsAdapterV2
 from .webhook_routes import router as webhook_router
+
+# Configure stdlib logging so structlog.stdlib.filter_by_level lets our
+# events through. Without this, stdlib's root logger defaults to WARNING
+# and every logger.info() call is silently dropped.
+logging.basicConfig(
+    level=getattr(logging, get_settings().logging.level.upper(), logging.INFO),
+    format="%(message)s",
+)
 
 structlog.configure(
     processors=[
